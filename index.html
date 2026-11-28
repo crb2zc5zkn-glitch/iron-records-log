@@ -455,7 +455,6 @@ dialog::backdrop{background:rgba(10,10,14,.5)}
 .fd-plan .fd-badge{margin-left:4px}
 .fd-cal{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin:6px 0 2px} .fd-cal b{font-size:19px} .fd-cal span{font-size:14px; font-weight:600}
 .fd-setcal{border-top:1px solid var(--line); padding-top:12px; margin-top:4px}
-.fd-range{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px}
 .fd-acc{margin-top:10px}
 .fd-about{border-top:1px solid var(--line); padding-top:10px} .fd-about>summary{cursor:pointer; font-size:14px; font-weight:600; padding:4px 0} .fd-about .fd-form{margin-top:10px}
 .food .lacc .fd-about summary{display:block; padding:4px 0; font-size:14px}
@@ -1686,7 +1685,7 @@ function importLegacy(txt){
 }
 
 /* ---------- UI state (not saved) ---------- */
-const U={open:{},calPhase:"maintenance",calFrom:1,calTo:null,planPhase:"aggressive",planStart:null,sub:"today",date:null,panel:null,draft:[],building:false,addingFood:false,pickId:null,pickUnit:"g",pickQty:""};
+const U={open:{},planPhase:"aggressive",planStart:null,sub:"today",date:null,panel:null,draft:[],building:false,addingFood:false,pickId:null,pickUnit:"g",pickQty:""};
 const today=()=>todayISO();
 U.date=today();
 
@@ -1888,12 +1887,6 @@ function weekPhase(ws){
   const extra=[]; seen.forEach((c,b)=>{ if(b&&b!==main&&(!main||b.phase!==main.phase)) extra.push(PHASES[b.phase].label+" ("+c+(c===1?" day)":" days)")); });
   return {main,extra};
 }
-function calPick(weeks){
-  const phase=PHASES[U.calPhase]&&PHASES[U.calPhase].unit==="weeks"?U.calPhase:"maintenance", max=PHASES[phase].max;
-  const from=Math.min(Math.max(1,U.calFrom||1),weeks), last=max?Math.min(weeks,from+max-1):weeks;
-  const to=U.calTo&&U.calTo>=from?Math.min(U.calTo,weeks):last;
-  return {phase,from,to};
-}
 function blockCalHTML(start,weeks){
   const t0=today(), w=latestWeight(), p=F().profile, ready=!!(p&&w!=null), fallback=p?p.fallback:"maintenance", groups=[];
   for(let i=0;i<weeks;i++){
@@ -1909,15 +1902,14 @@ function blockCalHTML(start,weeks){
       macros='<div class="fd-cal"><b class="num">'+c.kcal.toLocaleString()+' kcal</b><span class="num">'+c.protein+' g protein</span></div><div class="hint">'+c.carbs+' g carbs · '+c.fat+' g fat · every day</div>';
     }
     const extra=[...new Set(g.extra)];
-    return '<div class="fd-plan'+(now?" fd-now":"")+'"><div class="fd-wk"><div class="hint">'+(g.from===g.to?"Week":"Weeks")+'</div><b>'+g.from+(g.to>g.from?"–"+g.to:"")+'</b></div><div style="flex:1;min-width:0"><div class="fd-name"><span class="fd-dot" style="background:'+PHASE_COL[g.key]+'"></span> '+pd.label+(now?' <span class="fd-badge now">Now</span>':"")+(g.planned?"":' <span class="fd-badge">Default</span>')+'</div><div class="hint num">'+fmtShort(a)+' to '+fmtShort(z)+'</div>'+macros+(extra.length?'<div class="hint">Also includes '+esc(extra.join(", "))+'</div>':"")+'</div></div>';
+    return '<div class="fd-plan'+(now?" fd-now":"")+'">'+(groups.length>1?'<div class="fd-wk"><div class="hint">'+(g.from===g.to?"Week":"Weeks")+'</div><b>'+g.from+(g.to>g.from?"–"+g.to:"")+'</b></div>':"")+'<div style="flex:1;min-width:0"><div class="fd-name"><span class="fd-dot" style="background:'+PHASE_COL[g.key]+'"></span> '+pd.label+(now?' <span class="fd-badge now">Now</span>':"")+(g.planned?"":' <span class="fd-badge">Default</span>')+'</div><div class="hint num">'+fmtShort(a)+' to '+fmtShort(z)+'</div>'+macros+(extra.length?'<div class="hint">Also includes '+esc(extra.join(", "))+'</div>':"")+'</div></div>';
   }).join("");
-  const pick=calPick(weeks), opts=(from,sel)=>Array.from({length:weeks-from+1},(_,i)=>i+from).map(n=>'<option value="'+n+'"'+(n===sel?" selected":"")+'>Week '+n+'</option>').join("");
   const warns=planWarnings();
   let h='<section class="card"><div class="sect disp" style="margin-top:0">Calories for this block</div>';
   if(!ready) h+='<div class="fd-note" style="margin:0 0 6px">To see calorie and macro targets, '+(w==null?'enter your current weight':'add your details')+' below.</div>';
-  h+=rows+'<div class="fd-setcal"><div class="fd-form"><label class="full">Set phase<select data-fc="calPhase">'+blockPhases().map(k=>'<option value="'+k+'"'+(k===pick.phase?" selected":"")+'>'+PHASES[k].label+(PHASES[k].max?" (max "+PHASES[k].max+" weeks)":"")+'</option>').join("")+'</select></label></div>'+
-    '<div class="fd-range"><label>From<select data-fc="calFrom">'+opts(1,pick.from)+'</select></label><label>To<select data-fc="calTo">'+opts(pick.from,pick.to)+'</select></label></div>'+
-    '<button class="btn primary" data-fa="setCal" data-start="'+start+'" data-weeks="'+weeks+'" style="width:100%;margin-top:10px">Apply to these weeks</button></div></section>';
+  const one=groups.length===1?groups[0].key:"";
+  h+=rows+'<div class="fd-setcal"><div class="fd-form"><label class="full">Phase for the whole block<select data-fc="blockPhase" data-start="'+start+'" data-weeks="'+weeks+'">'+(one?"":'<option value="" selected disabled>Choose one phase</option>')+
+    blockPhases().map(k=>{ const max=PHASES[k].max, long=max!=null&&weeks>max; return '<option value="'+k+'"'+(k===one?" selected":"")+(long&&k!==one?" disabled":"")+'>'+PHASES[k].label+(long?" (max "+max+" weeks)":"")+'</option>'; }).join("")+'</select></label></div></div></section>';
   if(warns.length) h+='<section class="card"><div class="sect disp" style="margin-top:0">Check these</div><ul class="fd-warn">'+warns.map(x=>'<li class="'+x.cls+'">'+esc(x.text)+'</li>').join("")+'</ul></section>';
   return h;
 }
@@ -1932,6 +1924,14 @@ function applyRange(phase,from,to,len){
   });
   out.push({id:fid(),phase,start:from,len});
   F().plan=out;
+}
+/* a phase that covered the whole block stays on the whole block when its start date or length changes */
+function followBlock(oldStart,oldWeeks,start,weeks){
+  if(oldStart===start&&oldWeeks===weeks) return;
+  const b=F().plan.find(x=>x.start===oldStart&&PHASES[x.phase].unit==="weeks"&&x.len===oldWeeks); if(!b) return;
+  const pd=PHASES[b.phase], len=pd.max!=null?Math.min(weeks,pd.max):weeks;
+  F().plan=F().plan.filter(x=>x!==b); applyRange(b.phase,start,addDays(start,7*len),len);
+  if(len<weeks) toast(pd.label+" is limited to "+pd.max+" weeks, so it covers weeks 1–"+len+".");
 }
 function blockPlanHTML(start,weeks){
   const ready=!!(F().profile&&latestWeight()!=null), openT=U.open.targets==null?!ready:U.open.targets;
@@ -2016,15 +2016,6 @@ const A={
     if(!PHASES[phase]) return toast("Pick a phase."); if(!start) return toast("Pick a start date."); if(len<1) return toast("Enter a length of at least 1.");
     const pd=PHASES[phase]; if(pd.max!=null&&len>pd.max) return toast(pd.label+" is limited to "+pd.max+" "+pd.unit+".");
     F().plan.push({id:fid(),phase,start,len}); U.planStart=null; commit(); toast(planWarnings().length?"Added. Check the warnings on this tab.":"Added to plan."); },
-  setCal:d=>{
-    const weeks=num(d.weeks,12), pick=calPick(weeks), pd=PHASES[pick.phase], len=pick.to-pick.from+1;
-    if(pd.max!=null&&len>pd.max) return toast(pd.label+" is limited to "+pd.max+" weeks.");
-    const from=addDays(d.start,7*(pick.from-1)), to=addDays(d.start,7*pick.to);
-    const clash=F().plan.filter(b=>b.start<to&&endOf(b)>from&&!(b.phase===pick.phase&&b.start===from&&endOf(b)===to));
-    const go=()=>{ applyRange(pick.phase,from,to,len); U.calFrom=pick.to<weeks?pick.to+1:1; U.calTo=null; commit(); toast(pd.label+" set"); };
-    if(!clash.length) return go();
-    confirmDlg("These weeks already have "+[...new Set(clash.map(b=>PHASES[b.phase].label))].join(" and ")+" planned. Replace it with "+pd.label+"? Part weeks left outside the range are dropped.","Replace",go);
-  },
   delBlock:d=>{ F().plan=F().plan.filter(b=>b.id!==d.id); commit(); },
   newMeal:()=>{ U.building=true; U.draft=[]; U.pickQty=""; render(); },
   cancelMeal:()=>{ U.building=false; U.draft=[]; render(); },
@@ -2050,15 +2041,23 @@ const C={
     setTimeout(()=>{ const keep=["fd-dob","fd-cm","fd-sex","fd-act","fd-fb"].map(id=>[id,$("#"+id)]).filter(x=>x[1]).map(([id,el])=>[id,el.value]); render(); keep.forEach(([id,val])=>{ const el=$("#"+id); if(el) el.value=val; }); },300);
   },
   planPhase:el=>{ U.planPhase=el.value; render(); },
-  calPhase:el=>{ U.calPhase=el.value; U.calTo=null; render(); },
-  calFrom:el=>{ U.calFrom=+el.value; U.calTo=null; render(); },
-  calTo:el=>{ U.calTo=+el.value; },
+  blockPhase:el=>{
+    const phase=el.value, start=el.dataset.start, weeks=num(el.dataset.weeks,12), pd=PHASES[phase]; if(!pd) return;
+    if(pd.max!=null&&weeks>pd.max){ render(); return toast(pd.label+" is limited to "+pd.max+" weeks."); }
+    const to=addDays(start,7*weeks);
+    /* ask first only if this removes something other than the current whole-block phase */
+    const clash=F().plan.filter(b=>b.start<to&&endOf(b)>start&&!(b.start===start&&endOf(b)===to));
+    const go=()=>{ applyRange(phase,start,to,weeks); commit(); toast(pd.label+" set for the whole block"); };
+    if(!clash.length) return go();
+    render();
+    confirmDlg("This block's dates already have "+[...new Set(clash.map(b=>PHASES[b.phase].label))].join(" and ")+" planned. Replace with "+pd.label+" for the whole block? Part weeks left outside the block are dropped.","Replace",go);
+  },
   pickFood:el=>{ U.pickId=el.value; const f=foodById(el.value); U.pickUnit=(f&&f.unit)?"unit":"g"; U.pickQty=""; render(); },
   pickQty:el=>{ U.pickQty=el.value; }
 };
 function act(name,ds){ const fn=A[name]; if(fn){ fn(ds); return true; } return false; }
 function chg(name,el){ const fn=C[name]; if(fn) fn(el); }
-return {blockPlanHTML,setOpen,html,fix,merge,has,cfg,importLegacy,blank,act,chg,targetsFor,latestWeight,sumEntries,items,progHTML,brief,PHASES,PHASE_COL};
+return {blockPlanHTML,setOpen,html,fix,merge,has,cfg,importLegacy,blank,act,chg,targetsFor,latestWeight,followBlock,sumEntries,items,progHTML,brief,PHASES,PHASE_COL};
 })();
 
 const KEY="bpp5.v1";
@@ -3116,7 +3115,7 @@ function sessPlanned(s){ return SLOTS.some(sl=>[1,2,3].some(m=>{ const p=state.p
 function visSessions(){ return SESSIONS.filter(s=>s!=="E"||state.showE||sessPlanned("E")||state.pos.s==="E"); }
 function trainSessions(){ const used=visSessions().filter(sessPlanned); return used.length?used:visSessions(); }
 function presetCount(P){ return P.days.reduce((a,d)=>a+d[1].filter(l=>l.split("|")[0]).length,0); }
-function setBlockWeeks(n){ state.block.weeks=n; const pg=state.programmes.find(x=>x.id===state.block.progId); if(pg) pg.weeks=n; clampPos(); }
+function setBlockWeeks(n){ const was=BW(); state.block.weeks=n; Food.followBlock(state.block.start,was,state.block.start,BW()); const pg=state.programmes.find(x=>x.id===state.block.progId); if(pg) pg.weeks=n; clampPos(); }
 const lenOpts=sel=>[2,3,4,5,6,7,8,9,10,11,12].map(n=>`<option value="${n}"${n===sel?" selected":""}>${n} wks</option>`).join("");
 function presetsHTML(){
   const hid=state.hiddenPresets||[], items=PRESETS.filter(P=>!hid.includes(P.id)).slice().sort((x,y)=>x.name.localeCompare(y.name,undefined,{numeric:true}));
@@ -3608,7 +3607,7 @@ function wireExtra(v){
   v.querySelectorAll("[data-vsel]").forEach(seg=>seg.addEventListener("click",e=>{ const b=e.target.closest("button[data-v]"); if(!b) return; state.volSel[seg.dataset.vsel]=+b.dataset.v; save(); render(); }));
   const bn=v.querySelector("#blockname"); if(bn) bn.addEventListener("change",()=>{ state.block.name=bn.value.trim()||"Untitled block"; save(); });
   const sp=v.querySelector("#saveprog"); if(sp) sp.addEventListener("click",()=>promptDlg("Name this programme (using an existing name updates that programme)",(state.programmes.find(x=>x.id===state.block.progId)||{}).name||state.block.name,"Save",n=>{ saveProgramme(n,state.plan,true,BW()); render(); }));
-  const bst=v.querySelector("#blockstart"); if(bst) bst.addEventListener("change",()=>{ if(bst.value) state.block.start=bst.value; save(); render(); });
+  const bst=v.querySelector("#blockstart"); if(bst) bst.addEventListener("change",()=>{ if(bst.value){ const was=state.block.start; state.block.start=bst.value; Food.followBlock(was,BW(),bst.value,BW()); } save(); render(); });
   v.querySelectorAll("details[data-fdacc]").forEach(d=>d.addEventListener("toggle",()=>Food.setOpen(d.dataset.fdacc,d.open)));
   const bwk=v.querySelector("#blockweeks"); if(bwk) bwk.addEventListener("change",()=>{ setBlockWeeks(+bwk.value); save(); render(); });
   v.querySelectorAll("[data-pglen]").forEach(sel=>sel.addEventListener("change",()=>{ const pg=state.programmes.find(x=>x.id===sel.dataset.pglen); if(pg.id===state.block.progId) setBlockWeeks(+sel.value); else pg.weeks=+sel.value; save(); render(); }));
