@@ -149,8 +149,20 @@ header .sub{color:var(--muted); font-size:13px; margin-top:3px}
 .ormrow b{color:var(--ink)}
 .ormpct{margin-left:auto; font-size:12px}
 .ormrow input{width:84px; height:36px; text-align:center; font-weight:700; font-size:16px; padding:0}
-.pwinfo{grid-column:1/-1; padding:10px 12px; border-radius:10px; background:var(--card2); font-size:13px; line-height:1.4}
-.pwinfo .btn{margin-top:8px}
+.pwinfo{grid-column:1/-1; min-width:0}
+.pworm{display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:13px; color:var(--muted); margin-bottom:8px}
+.pworm input{width:84px; height:38px; text-align:center; font-weight:700; font-size:16px; padding:0}
+.pworm em{font-style:normal; margin-left:auto; font-size:12px}
+.pwweek{display:flex; align-items:stretch; gap:8px; padding:5px 6px; margin:0 -6px; border-radius:10px}
+.pwweek.now{background:var(--accent-soft)}
+.pwlbl{flex:none; width:50px; align-self:center; font-size:12px; font-weight:600; color:var(--muted)}
+.pwweek.now .pwlbl{color:var(--accent)}
+.pwsets{flex:1; min-width:0; display:grid; grid-template-columns:repeat(var(--n,3),minmax(0,1fr)); gap:6px}
+.pwset{display:flex; flex-direction:column; justify-content:center; align-items:center; padding:6px 2px; border-radius:9px; background:var(--card2); border:1px solid var(--line); line-height:1.25; text-align:center}
+.pwset b{font-size:15px} .pwset span{font-size:12px; color:var(--muted)} .pwset small{font-size:10.5px; color:var(--muted)}
+.pwset.amrap{border-color:var(--accent)}
+.pwfoot{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:8px; font-size:12px; color:var(--muted)}
+.pwfoot .btn{margin-left:auto; font-size:13px; padding:6px 10px}
 .exgrid{display:block}
 @media(min-width:700px){
   .wrap{max-width:820px}
@@ -458,7 +470,11 @@ svg.body{display:block; width:100%; height:100%}
 .ovsets{flex:none; font-size:13px; font-weight:600}
 dialog.wide{width:min(94vw,860px); max-height:88vh}
 .lex .exname-btn{margin:0; padding:0; font-size:15px; text-align:left; color:var(--ink)}
-.pgrow{flex-wrap:wrap}
+.pgrow{flex-wrap:wrap; gap:6px}
+.pgrow .pginfo{flex:1 1 100%}
+.pgrow .btn{padding:7px 9px}
+.pgrow .lensel{margin-right:auto; padding-left:6px; font-size:14px}
+.blockrow{display:grid; grid-template-columns:minmax(0,1fr) 124px; gap:10px; margin-top:8px}
 .mapwrap{display:flex; justify-content:center; gap:12px; margin:12px 0 4px}
 .mapwrap figure{margin:0; flex:1; max-width:210px; text-align:center}
 .mapwrap figure svg.body{height:auto; aspect-ratio:650/1280}
@@ -2453,7 +2469,7 @@ function startFlow(pg,opt){
   opt=opt||{};
   const weeks=Math.min(12,Math.max(1,parseInt(opt.weeks||pg.weeks)||12)), st=blockStats(state.plan,state.logs);
   const use=()=>opt.clone?saveProgramme(pg.name+" (copy)",pg.plan,false,weeks):pg;
-  const done=()=>{ clampPos(); state.tab="train"; state.trainSub=opt.clone?"plan":"session"; if(opt.clone) state.planOpen="A"; };
+  const done=()=>{ clampPos(); if(opt.clone) showMyPlan("A"); else { state.tab="train"; state.trainSub="session"; } setTimeout(()=>window.scrollTo(0,0),0); };
   const sub1=st.sets?`Saves “${state.block.name}” (${st.sets} sets logged) to Programme history. Logs start empty.`:"Logs start empty.";
   choiceDlg(`${opt.clone?"Clone":"Start"} “${pg.name}” · ${weeks} weeks`+(opt.clone?". A copy is saved under Saved programmes so you can edit it.":"."),[
     {label:"Start a new block",sub:sub1,primary:true,fn:()=>{ archiveBlock(); const g=use(); applyProgramme(g); state.block={id:uid(),name:opt.clone?g.name:pg.name,progId:g.id,start:todayISO(),weeks,orm:Object.assign({},state.block.orm)}; resetForNewBlock(); done(); save(); toast((opt.clone?"Cloned “":"Started “")+pg.name+"”"); render(); }},
@@ -2467,7 +2483,7 @@ function editFlow(pg,opt){
     let g=pg;
     if(isPre){ g=state.programmes.find(x=>x.name.toLowerCase()===pg.name.toLowerCase())||saveProgramme(pg.name,pg.plan,false,opt.weeks||pg.weeks); }
     applyProgramme(g); state.block.progId=g.id; if(opt.weeks||g.weeks) state.block.weeks=Math.min(12,Math.max(1,parseInt(opt.weeks||g.weeks)||12));
-    clampPos(); state.tab="train"; state.trainSub="plan"; state.planOpen="A"; save(); toast("Editing “"+pg.name+"”"); render();
+    clampPos(); showMyPlan("A"); save(); toast("Editing “"+pg.name+"”"); render(); window.scrollTo(0,0);
   });
 }
 /* Switch one exercise from the Train page. Past weeks keep the old name (stamped on their log rows). */
@@ -3018,22 +3034,29 @@ function presetsHTML(){
 }
 
 /* ================= PLAN ================= */
-function programmeCardsHTML(){
-  const b=state.block, st=blockStats(state.plan,state.logs), base=progById(b.progId);
+const planView=()=>state.planView==="programmes"?"programmes":"mine";
+function planNav(){ return `<div class="fd-seg" role="tablist" aria-label="Plan sections" style="margin-top:10px">${[["mine","My plan"],["programmes","Programmes"]].map(([k,l])=>`<button data-pview="${k}" aria-pressed="${planView()===k}">${l}</button>`).join("")}</div>`; }
+/* open the editor for the current plan, from the top of the page */
+function showMyPlan(sess){ state.tab="train"; state.trainSub="plan"; state.planView="mine"; if(sess) state.planOpen=sess; }
+function programmesHTML(){
+  const b=state.block;
   const list=state.programmes.length
     ? state.programmes.slice().sort((x,y)=>y.saved<x.saved?-1:1).map(pg=>`<div class="pgrow"><div class="pginfo"><div class="pgname">${esc(pg.name)}${pg.id===b.progId?' <span class="chip part">active</span>':""}</div><div class="pgmeta num">${esc(progSummary(pg.plan))} · saved ${esc(shortDate(pg.saved))}</div></div><select class="lensel" data-pglen="${pg.id}" aria-label="Length of ${esc(pg.name)}">${lenOpts(pg.id===b.progId?BW():pg.weeks||12)}</select><button class="btn" data-viewpg="${pg.id}">View</button><button class="btn" data-pgedit="${pg.id}">Edit</button><button class="btn" data-pgstart="${pg.id}">Start</button><button class="btn danger" data-pgdel="${pg.id}" aria-label="Delete ${esc(pg.name)}">✕</button></div>`).join("")
     : `<div class="hint">Nothing saved yet.</div>`;
+  return `<div class="sect disp">Saved programmes</div>
+  <div class="card">${list}</div>
+  ${presetsHTML()}`;
+}
+function currentBlockHTML(){
+  const b=state.block, st=blockStats(state.plan,state.logs), base=progById(b.progId);
   return `<div class="card">
     <div class="disp" style="font-size:15px">Current block</div>
-    <label class="fld" style="margin-top:8px"><span class="fl">Block name</span><input id="blockname" value="${esc(b.name)}"></label>
-    <label class="fld" style="margin-top:8px"><span class="fl">Target length</span><select id="blockweeks">${[2,3,4,5,6,7,8,9,10,11,12].map(n=>`<option value="${n}"${n===BW()?" selected":""}>${n} weeks</option>`).join("")}</select></label>
+    <div class="blockrow"><label class="fld"><span class="fl">Block name</span><input id="blockname" value="${esc(b.name)}"></label>
+    <label class="fld"><span class="fl">Length</span><select id="blockweeks">${[2,3,4,5,6,7,8,9,10,11,12].map(n=>`<option value="${n}"${n===BW()?" selected":""}>${n} weeks</option>`).join("")}</select></label></div>
     <div class="hint">Started ${esc(shortDate(b.start))} · ${st.sessions}/${st.planned} sessions done · ${st.sets} sets logged${base?` · from “${esc(base.name)}”`:""}</div>
     <div class="formline" style="margin-top:10px"><button class="btn" data-viewpg="">View plan</button><button class="btn primary" id="saveprog">Save plan as programme</button><button class="btn" id="endblock">End block…</button><button class="btn" id="alldyn">Dynamic double on every exercise</button></div>
   </div>
-  <div class="sect disp">Saved programmes</div>
-  <div class="card">${list}</div>
-  ${presetsHTML()}
-  <div class="sect disp">Plan</div>`;
+  <div class="sect disp">Sessions</div>`;
 }
 /* Lee's own volume landmarks (from Workouts.xlsx): [MAV, MRV low, MRV high] sets per week. Back and Delts are his groups, so they add up the app's finer muscles. */
 const LM={Chest:[14,16,18], Back:[18,20,22], Triceps:[12,14,16], Biceps:[14,16,18], Delts:[12,14,16], Quads:[16,18,20], Glutes:[14,16,18], Hams:[12,14,16]};
@@ -3053,9 +3076,29 @@ function muscleBars(planned,done,showDone){
     return `<div class="mrow"><span class="mname">${esc(k)}</span><div class="mtrack">${band}<i class="mplan${showDone?"":" solid"}" style="width:${pct(pl)}"></i>${showDone?`<i class="mdone" style="width:${pct(dn)}"></i>`:""}</div><span class="mval num">${showDone?dn+"/"+pl:pl}</span></div>${sub}`; }).join("");
 }
 const LMNOTE="Back adds Lats and Upper Back, Delts adds front, side and rear. Line = your MAV, pale band = MAV up to the top of your MRV, darker band = your MRV range.";
+/* percentage plan: one row per week of the chosen month; identical consecutive sets share a box */
+function pwTableHTML(sess,m,slot,k){
+  const p=slotPlan(sess,m,slot), orm=ormOf(p), pos=state.pos;
+  const weeks=Array.from({length:wksIn(m)||1},(_,i)=>{
+    const w=i+1, row=pwRow(p,absWeek(m,w)), groups=[];
+    (row||[]).forEach(x=>{ const g=groups[groups.length-1]; if(g&&g.r===x.r&&g.p===x.p) g.n++; else groups.push({r:x.r,p:x.p,n:1}); });
+    return {w,groups,rx:row?null:rxFor(sess,m,w,slot)};
+  });
+  const cols=Math.min(4,Math.max(1,...weeks.map(x=>x.groups.length)));
+  const box=(g,w)=>{ const kg=pctW(p,absWeek(m,w),g.p);
+    return `<span class="pwset${/\+/.test(g.r)?" amrap":""}"><b class="num">${kg==null?fmtKg(g.p)+"%":fmtKg(kg)+" kg"}</b><span class="num">${g.n>1?g.n+" × "+esc(g.r):esc(g.r)+(g.r==="1"?" rep":" reps")}</span>${kg==null?"":`<small class="num">${fmtKg(g.p)}%</small>`}</span>`; };
+  const rows=weeks.map(x=>`<div class="pwweek${pos.m===m&&pos.w===x.w?" now":""}"><span class="pwlbl">Week ${x.w}</span><div class="pwsets" style="--n:${cols}">${x.groups.length?x.groups.map(g=>box(g,x.w)).join(""):`<span class="pwset"><span class="num">${x.rx.sets} × ${esc(x.rx.reps)}</span></span>`}</div></div>`).join("");
+  const plus=weeks.some(x=>x.groups.some(g=>/\+/.test(g.r)));
+  return `<div class="pwinfo">
+    <label class="pworm"><span>1RM</span><input class="num" inputmode="decimal" data-porm="${k}" value="${orm==null?"":fmtKg(orm)}" placeholder="add" aria-label="1RM for ${esc(p.ex)}"><span>kg</span>${p.bump>0?`<em>+${fmtKg(p.bump)} kg every ${p.every} weeks</em>`:""}</label>
+    ${rows}
+    <div class="pwfoot">${plus?`<span>+ means as many reps as you can</span>`:""}<button class="btn" data-pwoff="${k}">Use manual sets</button></div>
+  </div>`;
+}
 function planHTML(){
   const vs=state.volSel||(state.volSel={m:1,w:1}); vs.m=Math.min(vs.m,MONTHS()); vs.w=Math.min(vs.w,wksIn(vs.m)||1);
-  let out=programmeCardsHTML();
+  if(planView()==="programmes") return planNav()+programmesHTML();
+  let out=planNav()+currentBlockHTML();
   for(const s of visSessions()){
     const open=state.planOpen===s, mm=Math.min(state.planMonth[s]||1,MONTHS());
     let body="";
@@ -3073,13 +3116,12 @@ function planHTML(){
         const styleSel=`<select data-style="${k}" data-old="${esc(p.style||"Straight sets")}">${STYLES.map(x=>`<option ${x===(p.style||"Straight sets")?"selected":""}>${esc(x)}</option>`).join("")}</select>`;
         const modelSel=`<select data-model="${k}">${MODELS.map(x=>`<option ${x[0]===(p.model||"Double progression")?"selected":""}>${esc(x[0])}</option>`).join("")}</select>`;
         const progSel=`<select data-prog="${k}">${[[0,"None"],[1,"+1 kg"],[1.25,"+1.25 kg"],[2,"+2 kg"],[2.5,"+2.5 kg"],[5,"+5 kg"]].map(([v,l])=>`<option value="${v}" ${+(p.prog||0)===v?"selected":""}>${l}</option>`).join("")}</select>`;
-        const isPw=!!(p.pw&&p.pw.length), pr1=isPw?p.pw[0]:null;
-        const pwTxt=isPw?p.pw.map((r,wi)=>"W"+(wi+1)+" "+[...new Set(r.map(x=>fmtKg(x.p)))].join("/")+"%").join(" · "):"";
+        const isPw=!!(p.pw&&p.pw.length);
         rows+=`<div class="planslot">
           <div class="slothead tier ${p.tier} disp"><span class="plate"></span>Exercise ${i+1}</div>
           <div class="fields">
             ${fld("Muscle",grpSel,"m5")}${fld("Exercise",exSel,"m7")}
-            ${isPw?`<div class="pwinfo"><b>Percentage plan</b> (% of your 1RM, entered on the Train tab)<br><span class="num">${esc(pwTxt)}</span>${p.pwCycle?", repeating":""}${p.bump>0?`; 1RM +${fmtKg(p.bump)} kg every ${p.every} weeks`:""}. Sets, reps and weights follow this table.<br><button class="btn" data-pwoff="${k}">Switch to manual sets and reps</button></div>`
+            ${isPw?pwTableHTML(s,mm,sl.id,k)
             :`${fld("Sets",setsSel,"m4")}${fld("Set style",styleSel,"m8")}
             <div class="fld wide"><span class="fl">Reps per set</span><div class="srs">${repIns}</div>${(p.style&&STYLE_TIP[p.style])?`<div class="styletip">${esc(STYLE_TIP[p.style])}</div>`:""}</div>
             ${fld("Progression",modelSel,"m8")}${fld("Weight jump",progSel,"m4")}`}
@@ -3510,7 +3552,7 @@ function wire(){
       const [mm,ww]=b.dataset.jump.split("|"); state.pos.m=+mm; state.pos.w=+ww; entry=null; renderDock(); save(); render();
     }));
     v.querySelectorAll("[data-goplan]").forEach(b=>b.addEventListener("click",()=>{
-      state.tab="train"; state.trainSub="plan"; state.planOpen=b.dataset.goplan; entry=null; renderDock(); save(); render();
+      showMyPlan(b.dataset.goplan); entry=null; renderDock(); save(); render();
     }));
     v.querySelectorAll("[data-cell]").forEach(b=>b.addEventListener("click",()=>{ const [slot,i,f]=b.dataset.cell.split("|"); openEntry(slot,+i,f); }));
     v.querySelectorAll("[data-check]").forEach(b=>b.addEventListener("click",()=>{ const [slot,i]=b.dataset.check.split("|"); toggleOk(slot,+i); }));
@@ -3546,10 +3588,20 @@ function wire(){
   if(state.tab==="train"&&trainSub()==="plan"){
     v.querySelectorAll("[data-pwoff]").forEach(b=>b.addEventListener("click",()=>{
       const [ss,mm,sid]=b.dataset.pwoff.split("|"), q=state.plan[ss][+mm][sid];
-      const row=q.pw&&q.pw[0]; delete q.pw; delete q.pwCycle; delete q.bump; delete q.every;
-      if(row){ q.sets=row.length; q.sr=row.map(x=>x.r.replace("+","")); q.reps=q.sr[0]; }
+      confirmDlg(`Replace the percentage table for “${q.ex||"this exercise"}” in Month ${mm} with manual sets and reps?`,"Use manual sets",()=>{
+        const row=q.pw&&q.pw[0]; delete q.pw; delete q.pwCycle; delete q.bump; delete q.every;
+        if(row){ q.sets=row.length; q.sr=row.map(x=>x.r.replace("+","")); q.reps=q.sr[0]; }
+        save(); rerender();
+      });
+    }));
+    v.querySelectorAll("[data-porm]").forEach(inp=>inp.addEventListener("change",()=>{
+      const [ss,mm,sid]=inp.dataset.porm.split("|"), q=state.plan[ss][+mm][sid], val=parseFloat(String(inp.value).replace(",","."));
+      if(!q.ex){ toast("Pick an exercise first"); return; }
+      if(!state.block.orm) state.block.orm={};
+      if(val>0) state.block.orm[normName(q.ex)]=val; else delete state.block.orm[normName(q.ex)];
       save(); rerender();
     }));
+    v.querySelectorAll("[data-pview]").forEach(b=>b.addEventListener("click",()=>{ state.planView=b.dataset.pview; save(); render(); window.scrollTo(0,0); }));
     v.querySelectorAll("[data-acc]").forEach(b=>b.addEventListener("click",()=>{ state.planOpen=state.planOpen===b.dataset.acc?"":b.dataset.acc; save(); render(); }));
     v.querySelectorAll("[data-pmonth]").forEach(b=>b.addEventListener("click",()=>{ const [s,mth]=b.dataset.pmonth.split("|"); state.planMonth[s]=+mth; save(); render(); }));
     v.querySelectorAll("[data-grp]").forEach(sel=>sel.addEventListener("change",()=>{
