@@ -447,6 +447,14 @@ dialog::backdrop{background:rgba(10,10,14,.5)}
 .fd-badge{font-size:11px; font-weight:700; border:1px solid var(--line); color:var(--muted); border-radius:99px; padding:2px 8px} .fd-badge.now{color:var(--accent); border-color:var(--accent)}
 .fd-phr{display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-top:1px solid var(--line)} .fd-phr:first-of-type{border-top:0}
 .fd-chart{display:block; width:100%; height:auto}
+.fd-plan.fd-now{background:var(--accent-soft); margin:0 -8px; padding-left:8px; padding-right:8px; border-radius:10px; border-top-color:transparent}
+.fd-plan .fd-badge{margin-left:4px}
+.fd-cal{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin:6px 0 2px} .fd-cal b{font-size:19px} .fd-cal span{font-size:14px; font-weight:600}
+.fd-setcal{border-top:1px solid var(--line); padding-top:12px; margin-top:4px}
+.fd-range{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px}
+.fd-acc{margin-top:10px}
+.fd-acc .lbody .card{border:0; box-shadow:none; background:none; padding:10px 0; margin:0; border-radius:0}
+.fd-acc .lbody .card+.card{border-top:1px solid var(--line)}
 .fd-brief{cursor:pointer; width:100%; text-align:left; padding-top:0; color:inherit}
 .fd-sub{overflow-x:auto} .fd-sub button{white-space:nowrap; padding:10px 12px; flex:1 0 auto}
 .fd-t{width:100%; border-collapse:collapse; font-size:14px} .fd-t th{font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); text-align:right; padding:6px 4px; white-space:nowrap} .fd-t td{text-align:right; padding:9px 4px; border-top:1px solid var(--line); font-variant-numeric:tabular-nums} .fd-t th:first-child,.fd-t td:first-child{text-align:left; font-weight:600}
@@ -506,6 +514,7 @@ dialog.wide{width:min(94vw,860px); max-height:88vh}
   <div id="sheet" hidden></div>
   <nav aria-label="Sections"><div class="in">
   <button data-tab="train" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12h3M19 12h3M6 8v8M18 8v8M9 5v14M15 5v14M9 12h6"/></svg>Train</button>
+  <button data-tab="plan" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M8 15h5"/></svg>Plan</button>
   <button data-tab="food" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v7a2 2 0 0 0 4 0V3M9 10v11M17 21V3c-2.2 1.2-3 4.5-3 8s1 4 3 4"/></svg>Food</button>
   <button data-tab="prog" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19V9M10 19V4M16 19v-7M21 19H3"/></svg>Progress</button>
 </div></nav>
@@ -1662,7 +1671,7 @@ function importLegacy(txt){
 }
 
 /* ---------- UI state (not saved) ---------- */
-const U={planPhase:"aggressive",planStart:null,sub:"today",date:null,panel:null,draft:[],building:false,addingFood:false,pickId:null,pickUnit:"g",pickQty:""};
+const U={open:{},calPhase:"maintenance",calFrom:1,calTo:null,planPhase:"aggressive",planStart:null,sub:"today",date:null,panel:null,draft:[],building:false,addingFood:false,pickId:null,pickUnit:"g",pickQty:""};
 const today=()=>todayISO();
 U.date=today();
 
@@ -1728,7 +1737,7 @@ function pickControls(act,label){
     '<div class="full"><button class="btn primary wide" data-fa="'+act+'">'+label+'</button></div></div>';
 }
 function subnav(){
-  const t=[["today","Today"],["plan","Plan"],["dash","Dash"],["foods","Foods"],["targets","Targets"]];
+  const t=[["today","Today"],["dash","Dash"],["foods","Foods"]];
   return '<div class="fd-seg fd-sub" role="tablist">'+t.map(x=>'<button data-fa="sub" data-s="'+x[0]+'" aria-pressed="'+(U.sub===x[0])+'">'+x[1]+'</button>').join("")+'</div>';
 }
 
@@ -1744,7 +1753,7 @@ function vToday(){
     h+='<div class="hint" style="margin-top:6px">'+(t.auto?'Set automatically: '+esc(t.auto.why):'Set by you. <button class="fd-link" data-fa="dayAuto">Use automatic</button>')+'</div>';
   }
   if(t.ready) h+='<div class="fd-tiles"><div class="fd-tile"><b class="num">'+t.protein+'<small>g</small></b><span>Protein</span><em>'+t.pc.p+'%</em></div><div class="fd-tile"><b class="num">'+t.fat+'<small>g</small></b><span>Fat</span><em>'+t.pc.f+'%</em></div><div class="fd-tile"><b class="num">'+t.carbs+'<small>g</small></b><span>Carbs</span><em>'+t.pc.c+'%</em></div></div>';
-  else h+='<div class="fd-note">Set your details in <b>Targets</b> and log a weigh-in.</div>';
+  else h+='<div class="fd-note">Set your details in <b>Plan</b> and log a weigh-in.</div>';
   h+='</section>';
 
   const left=t.ready?t.kcal-tot.k:null;
@@ -1771,7 +1780,7 @@ function todayPanel(t,tot,left){
     return '<div class="fd-form"><label class="full">Saved meal<select id="fd-mealpick">'+sortBy(f.meals,"name").map(m=>'<option value="'+m.id+'">'+esc(m.name)+'</option>').join("")+'</select></label><div class="full"><button class="btn primary wide" data-fa="logMealPick">Log meal</button></div></div>'; }
   if(U.panel==="quick") return pickControls("addFood","Add to day");
   if(U.panel==="suggest"){
-    if(!t.ready) return '<p class="hint">Set your details in Targets.</p>';
+    if(!t.ready) return '<p class="hint">Set your details in Plan.</p>';
     if(left<=0) return '<p class="hint">You have reached today’s calories.</p>';
     const fits=f.meals.map(m=>({m,s:sumEntries(m.items)})).filter(x=>x.s.k>=left*0.75&&x.s.k<=left*1.25);
     if(!fits.length) return '<p class="hint">No saved meal fits the '+r0(left)+' kcal left.</p>';
@@ -1845,21 +1854,82 @@ function planWarnings(){
   return out;
 }
 function vPlan(){
-  const t0=today(), plan=sortBy(F().plan,"start"), warns=planWarnings(), sel=PHASES[U.planPhase], w=latestWeight(), p=F().profile, ready=!!(p&&w!=null);
+  const t0=today(), plan=sortBy(F().plan,"start"), sel=PHASES[U.planPhase], w=latestWeight(), p=F().profile, ready=!!(p&&w!=null);
   let h='<section class="card"><div class="sect disp" style="margin-top:0">Plan a phase</div><div class="fd-form"><label class="full">Phase<select id="fd-pphase" data-fc="planPhase">'+phaseOptions(U.planPhase)+'</select></label>'+
     '<label>Start date<input id="fd-pstart" type="date" value="'+(U.planStart||t0)+'"></label>'+
     '<label>'+(sel.unit==="days"?"Days (max "+sel.max+")":"Weeks"+(sel.max!=null?" (max "+sel.max+")":""))+'<input id="fd-plen" type="number" inputmode="numeric" min="1" step="1" value="'+DEFAULT_LEN[U.planPhase]+'"></label>'+
     '<div class="full"><button class="btn primary wide" data-fa="addBlock">Add to plan</button></div></div></section>';
-  if(warns.length) h+='<section class="card"><div class="sect disp" style="margin-top:0">Check these</div><ul class="fd-warn">'+warns.map(x=>'<li class="'+x.cls+'">'+esc(x.text)+'</li>').join("")+'</ul></section>';
   h+='<section class="card"><div class="sect disp" style="margin-top:0">Timeline</div>';
   if(!plan.length) h+='<p class="hint" style="margin:0">No phases planned.</p>';
   plan.forEach((b,i)=>{
     const pd=PHASES[b.phase], end=addDays(endOf(b),-1), status=t0<b.start?"Planned":(t0<endOf(b)?"Now":"Done"), limit=pd.max!=null?b.len+" of "+pd.max+" "+pd.unit:b.len+" "+pd.unit;
     const kc=ready?(pd.restOnly?["rest"]:["train","rest"]).map(dt=>{ const c=calcTargets(b.phase,dt,w,p); return '<div class="hint num">'+(dt==="train"?"Training":"Rest")+' · '+c.kcal.toLocaleString()+' kcal · P '+c.protein+' · C '+c.carbs+' · F '+c.fat+'</div>'; }).join(""):'<div class="hint">Set your details and log a weight to see macros.</div>';
-    h+='<div class="fd-plan"><div class="fd-wk"><div class="hint">Wk '+(i+1)+'</div><b>'+fmtShort(b.start)+'</b></div><div style="flex:1;min-width:0"><div class="fd-name"><span class="fd-dot" style="background:'+PHASE_COL[b.phase]+'"></span> '+pd.label+' <span class="fd-badge'+(status==="Now"?" now":"")+'">'+status+'</span></div><div class="hint num" style="margin-top:2px">'+fmtShort(b.start)+' to '+fmtShort(end)+' · '+limit+'</div>'+kc+'<div style="margin-top:6px"><button class="btn danger" data-fa="delBlock" data-id="'+b.id+'">Remove</button></div></div></div>';
+    h+='<div class="fd-plan"><div class="fd-wk"><div class="hint">From</div><b>'+fmtShort(b.start)+'</b></div><div style="flex:1;min-width:0"><div class="fd-name"><span class="fd-dot" style="background:'+PHASE_COL[b.phase]+'"></span> '+pd.label+' <span class="fd-badge'+(status==="Now"?" now":"")+'">'+status+'</span></div><div class="hint num" style="margin-top:2px">'+fmtShort(b.start)+' to '+fmtShort(end)+' · '+limit+'</div>'+kc+'<div style="margin-top:6px"><button class="btn danger" data-fa="delBlock" data-id="'+b.id+'">Remove</button></div></div></div>';
   });
   return h+'</section>';
 }
+
+/* ---------- calories for the training block ---------- */
+const blockPhases=()=>PHASE_ORDER.filter(k=>PHASES[k].unit==="weeks");
+/* the phase covering most of a week (null = nothing planned), plus any other phases that touch it */
+function weekPhase(ws){
+  const seen=new Map(); for(let i=0;i<7;i++){ const b=blockFor(addDays(ws,i)); seen.set(b,(seen.get(b)||0)+1); }
+  let main=null,n=0; seen.forEach((c,b)=>{ if(c>n){ main=b; n=c; } });
+  const extra=[]; seen.forEach((c,b)=>{ if(b&&b!==main&&(!main||b.phase!==main.phase)) extra.push(PHASES[b.phase].label+" ("+c+(c===1?" day)":" days)")); });
+  return {main,extra};
+}
+function calPick(weeks){
+  const phase=PHASES[U.calPhase]&&PHASES[U.calPhase].unit==="weeks"?U.calPhase:"maintenance", max=PHASES[phase].max;
+  const from=Math.min(Math.max(1,U.calFrom||1),weeks), last=max?Math.min(weeks,from+max-1):weeks;
+  const to=U.calTo&&U.calTo>=from?Math.min(U.calTo,weeks):last;
+  return {phase,from,to};
+}
+function blockCalHTML(start,weeks){
+  const t0=today(), w=latestWeight(), p=F().profile, ready=!!(p&&w!=null), fallback=p?p.fallback:"maintenance", groups=[];
+  for(let i=0;i<weeks;i++){
+    const ws=addDays(start,7*i), info=weekPhase(ws), key=info.main?info.main.phase:fallback, planned=!!info.main, g=groups[groups.length-1];
+    if(g&&g.key===key&&g.planned===planned){ g.to=i+1; g.extra.push(...info.extra); }
+    else groups.push({from:i+1,to:i+1,key,planned,extra:info.extra.slice()});
+  }
+  const rows=groups.map(g=>{
+    const a=addDays(start,7*(g.from-1)), z=addDays(start,7*g.to-1), now=t0>=a&&t0<=z, pd=PHASES[g.key];
+    let macros="";
+    if(ready){
+      const types=pd.restOnly?["rest"]:["train","rest"], c=types.map(dt=>calcTargets(g.key,dt,w,p));
+      macros='<div class="fd-cal"><b class="num">'+c[0].kcal.toLocaleString()+' kcal</b><span class="num">'+c[0].protein+' g protein</span></div>'+
+        c.map((x,i)=>'<div class="hint">'+(types[i]==="train"?"Training":"Rest")+': '+x.carbs+' g carbs · '+x.fat+' g fat</div>').join("");
+    }
+    const extra=[...new Set(g.extra)];
+    return '<div class="fd-plan'+(now?" fd-now":"")+'"><div class="fd-wk"><div class="hint">'+(g.from===g.to?"Week":"Weeks")+'</div><b>'+g.from+(g.to>g.from?"–"+g.to:"")+'</b></div><div style="flex:1;min-width:0"><div class="fd-name"><span class="fd-dot" style="background:'+PHASE_COL[g.key]+'"></span> '+pd.label+(now?' <span class="fd-badge now">Now</span>':"")+(g.planned?"":' <span class="fd-badge">Default</span>')+'</div><div class="hint num">'+fmtShort(a)+' to '+fmtShort(z)+'</div>'+macros+(extra.length?'<div class="hint">Also includes '+esc(extra.join(", "))+'</div>':"")+'</div></div>';
+  }).join("");
+  const pick=calPick(weeks), opts=(from,sel)=>Array.from({length:weeks-from+1},(_,i)=>i+from).map(n=>'<option value="'+n+'"'+(n===sel?" selected":"")+'>Week '+n+'</option>').join("");
+  const warns=planWarnings();
+  let h='<section class="card"><div class="sect disp" style="margin-top:0">Calories for this block</div>';
+  if(!ready) h+='<div class="fd-note" style="margin:0 0 6px">To see calorie and macro targets, add your details below'+(w==null?' and log a weigh-in in <b>Food</b>':"")+'.</div>';
+  h+=rows+'<div class="fd-setcal"><div class="fd-form"><label class="full">Set phase<select data-fc="calPhase">'+blockPhases().map(k=>'<option value="'+k+'"'+(k===pick.phase?" selected":"")+'>'+PHASES[k].label+(PHASES[k].max?" (max "+PHASES[k].max+" weeks)":"")+'</option>').join("")+'</select></label></div>'+
+    '<div class="fd-range"><label>From<select data-fc="calFrom">'+opts(1,pick.from)+'</select></label><label>To<select data-fc="calTo">'+opts(pick.from,pick.to)+'</select></label></div>'+
+    '<button class="btn primary" data-fa="setCal" data-start="'+start+'" data-weeks="'+weeks+'" style="width:100%;margin-top:10px">Apply to these weeks</button></div></section>';
+  if(warns.length) h+='<section class="card"><div class="sect disp" style="margin-top:0">Check these</div><ul class="fd-warn">'+warns.map(x=>'<li class="'+x.cls+'">'+esc(x.text)+'</li>').join("")+'</ul></section>';
+  return h;
+}
+/* put one phase on [from, to): anything it overlaps keeps only its whole weeks (or days) outside that range */
+function applyRange(phase,from,to,len){
+  const out=[];
+  F().plan.forEach(b=>{
+    const end=endOf(b); if(end<=from||b.start>=to){ out.push(b); return; }
+    const unit=PHASES[b.phase].unit==="days"?1:7, before=Math.floor(dayDiff(b.start,from)/unit), after=Math.floor(dayDiff(to,end)/unit);
+    if(before>=1) out.push({id:b.id,phase:b.phase,start:b.start,len:before});
+    if(after>=1) out.push({id:fid(),phase:b.phase,start:to,len:after});
+  });
+  out.push({id:fid(),phase,start:from,len});
+  F().plan=out;
+}
+function blockPlanHTML(start,weeks){
+  const ready=!!(F().profile&&latestWeight()!=null), openT=U.open.targets==null?!ready:U.open.targets;
+  const acc=(key,title,open,body)=>'<details class="lacc fd-acc" data-fdacc="'+key+'"'+(open?" open":"")+'><summary>'+title+'</summary><div class="lbody">'+body+'</div></details>';
+  return '<div class="food">'+blockCalHTML(start,weeks)+acc("targets","Your details and targets",openT,vTargets())+acc("phases","All calorie phases and dates",!!U.open.phases,vPlan())+'</div>';
+}
+function setOpen(key,open){ U.open[key]=open; }
 
 /* ---------- Dash ---------- */
 function chartSvg(ws){
@@ -1903,10 +1973,10 @@ function progHTML(){
 }
 function brief(){
   const f=F(), d=today(), t=targetsFor(d), tot=sumEntries(items(d)), pd=PHASES[t.key];
-  const right=t.ready?(t.kcal-tot.k>=0?r0(t.kcal-tot.k).toLocaleString()+" kcal left":r0(tot.k-t.kcal).toLocaleString()+" kcal over")+" · "+r0(tot.p)+"/"+t.protein+" g protein":"set up in Food";
+  const right=t.ready?(t.kcal-tot.k>=0?r0(t.kcal-tot.k).toLocaleString()+" kcal left":r0(tot.k-t.kcal).toLocaleString()+" kcal over")+" · "+r0(tot.p)+"/"+t.protein+" g protein":"set up in Plan";
   return '<button class="progline fd-brief" data-fa="goFood" aria-label="Open Food"><span class="k disp">Nutrition</span><b>'+esc(pd.label)+'</b><span class="from">'+esc(right)+'</span></button>';
 }
-function html(){ return '<div class="food">'+subnav()+({today:vToday,plan:vPlan,dash:vDash,foods:vFoods,targets:vTargets}[U.sub]||vToday)()+'</div>'; }
+function html(){ return '<div class="food">'+subnav()+({today:vToday,dash:vDash,foods:vFoods}[U.sub]||vToday)()+'</div>'; }
 
 /* ---------- actions ---------- */
 function commit(){ save(); render(); }
@@ -1938,6 +2008,15 @@ const A={
     if(!PHASES[phase]) return toast("Pick a phase."); if(!start) return toast("Pick a start date."); if(len<1) return toast("Enter a length of at least 1.");
     const pd=PHASES[phase]; if(pd.max!=null&&len>pd.max) return toast(pd.label+" is limited to "+pd.max+" "+pd.unit+".");
     F().plan.push({id:fid(),phase,start,len}); U.planStart=null; commit(); toast(planWarnings().length?"Added. Check the warnings on this tab.":"Added to plan."); },
+  setCal:d=>{
+    const weeks=num(d.weeks,12), pick=calPick(weeks), pd=PHASES[pick.phase], len=pick.to-pick.from+1;
+    if(pd.max!=null&&len>pd.max) return toast(pd.label+" is limited to "+pd.max+" weeks.");
+    const from=addDays(d.start,7*(pick.from-1)), to=addDays(d.start,7*pick.to);
+    const clash=F().plan.filter(b=>b.start<to&&endOf(b)>from&&!(b.phase===pick.phase&&b.start===from&&endOf(b)===to));
+    const go=()=>{ applyRange(pick.phase,from,to,len); U.calFrom=pick.to<weeks?pick.to+1:1; U.calTo=null; commit(); toast(pd.label+" set"); };
+    if(!clash.length) return go();
+    confirmDlg("These weeks already have "+[...new Set(clash.map(b=>PHASES[b.phase].label))].join(" and ")+" planned. Replace it with "+pd.label+"? Part weeks left outside the range are dropped.","Replace",go);
+  },
   delBlock:d=>{ F().plan=F().plan.filter(b=>b.id!==d.id); commit(); },
   newMeal:()=>{ U.building=true; U.draft=[]; U.pickQty=""; render(); },
   cancelMeal:()=>{ U.building=false; U.draft=[]; render(); },
@@ -1957,12 +2036,15 @@ const A={
 };
 const C={
   planPhase:el=>{ U.planPhase=el.value; render(); },
+  calPhase:el=>{ U.calPhase=el.value; U.calTo=null; render(); },
+  calFrom:el=>{ U.calFrom=+el.value; U.calTo=null; render(); },
+  calTo:el=>{ U.calTo=+el.value; },
   pickFood:el=>{ U.pickId=el.value; const f=foodById(el.value); U.pickUnit=(f&&f.unit)?"unit":"g"; U.pickQty=""; render(); },
   pickQty:el=>{ U.pickQty=el.value; }
 };
 function act(name,ds){ const fn=A[name]; if(fn){ fn(ds); return true; } return false; }
 function chg(name,el){ const fn=C[name]; if(fn) fn(el); }
-return {html,fix,merge,has,cfg,importLegacy,blank,act,chg,targetsFor,latestWeight,sumEntries,items,progHTML,brief,PHASES,PHASE_COL};
+return {blockPlanHTML,setOpen,html,fix,merge,has,cfg,importLegacy,blank,act,chg,targetsFor,latestWeight,sumEntries,items,progHTML,brief,PHASES,PHASE_COL};
 })();
 
 const KEY="bpp5.v1";
@@ -1986,12 +2068,12 @@ function load(){
   migrate();
 }
 function migrate(){
-  if(state.tab==="plan"){ state.tab="train"; state.trainSub="plan"; }
-  else if(state.tab==="lib"){ state.tab="train"; state.trainSub="library"; }
+  if(state.tab==="lib"){ state.tab="train"; state.trainSub="library"; }
   if(state.trainSub==="styles"||state.trainSub==="models"){ state.libSub=state.trainSub; state.trainSub="library"; }
-  if(!["session","plan","library"].includes(state.trainSub)) state.trainSub="session";
+  if(state.trainSub==="plan"){ if(state.tab==="train") state.tab="plan"; state.trainSub="session"; }
+  if(!["session","library"].includes(state.trainSub)) state.trainSub="session";
   if(!["exercises","styles","models"].includes(state.libSub)) state.libSub="exercises";
-  if(!["train","food","prog","data"].includes(state.tab)) state.tab="train";
+  if(!["train","plan","food","prog","data"].includes(state.tab)) state.tab="train";
   if(!SESSIONS.includes(state.pos.s)) state.pos.s="A";
   if(state.planOpen && !SESSIONS.includes(state.planOpen)) state.planOpen="A";
   if(!Array.isArray(state.programmes)) state.programmes=[];
@@ -2536,16 +2618,17 @@ function promptDlg(msg,value,okLabel,cb){
 
 /* ================= tabs ================= */
 document.querySelectorAll("nav [data-tab]").forEach(b=>b.addEventListener("click",()=>{ state.tab=b.dataset.tab; entry=null; renderDock(); save(); render(); }));
-const TRAIN_SUBS=[["session","Workout"],["plan","Plan"],["library","Library"]];
+const TRAIN_SUBS=[["session","Workout"],["library","Library"]];
 const LIB_SUBS=[["exercises","Exercises"],["styles","Set styles"],["models","Progression"]];
 function trainSub(){ return state.trainSub||"session"; }
 function trainSubnav(){ return '<div class="fd-seg fd-sub" role="tablist" aria-label="Train sections" style="margin-top:12px">'+TRAIN_SUBS.map(x=>'<button data-tsub="'+x[0]+'" aria-pressed="'+(trainSub()===x[0])+'">'+x[1]+'</button>').join("")+'</div>'; }
-const TRAIN_VIEW={session:()=>trainHTML(),plan:()=>planHTML(),library:()=>libraryHTML()};
+const TRAIN_VIEW={session:()=>trainHTML(),library:()=>libraryHTML()};
 function render(){
   document.querySelectorAll("nav [data-tab]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.tab===(state.tab==="data"?"":state.tab))));
   $("#who").textContent = state.name ? state.name : "personal log";
   const v=$("#view"); document.body.dataset.tab=state.tab;
   if(state.tab==="train") v.innerHTML=trainSubnav()+TRAIN_VIEW[trainSub()]();
+  else if(state.tab==="plan") v.innerHTML=planHTML();
   else if(state.tab==="prog") v.innerHTML=progHTML();
   else if(state.tab==="food") v.innerHTML=Food.html();
   else v.innerHTML=dataHTML();
@@ -2834,7 +2917,7 @@ function trainHTML(){
   const body = cards
     ? `${sum}<div class="exgrid">${cards}</div>
       <div class="datefoot"><span>Trained</span><input type="date" data-date value="${esc(L&&L.date||"")}"></div>`
-    : `<div class="card emptycard">Nothing planned yet for <b>Session ${s}</b> in Month ${m}.<br>Pick its exercises once under Train, Plan and they'll appear here every week.<br><button class="btn primary" data-goplan="${s}">Open Plan</button></div>`;
+    : `<div class="card emptycard">Nothing planned yet for <b>Session ${s}</b> in Month ${m}.<br>Pick its exercises once under Plan, Sessions and they'll appear here every week.<br><button class="btn primary" data-goplan="${s}">Open Plan</button></div>`;
   const _b=state.block, _base=progById(_b.progId), _pn=_b.name||"My block";
   const progline=`<div class="progline"><span class="k disp">Programme</span><b>${esc(_pn)}</b>${_base&&_base.name!==_pn?`<span class="from">from ${esc(_base.name)}</span>`:""}</div>`;
   return `
@@ -3034,10 +3117,10 @@ function presetsHTML(){
 }
 
 /* ================= PLAN ================= */
-const planView=()=>state.planView==="programmes"?"programmes":"mine";
-function planNav(){ return `<div class="fd-seg" role="tablist" aria-label="Plan sections" style="margin-top:10px">${[["mine","My plan"],["programmes","Programmes"]].map(([k,l])=>`<button data-pview="${k}" aria-pressed="${planView()===k}">${l}</button>`).join("")}</div>`; }
-/* open the editor for the current plan, from the top of the page */
-function showMyPlan(sess){ state.tab="train"; state.trainSub="plan"; state.planView="mine"; if(sess) state.planOpen=sess; }
+const planView=()=>["sessions","programmes"].includes(state.planView)?state.planView:"block";
+function planNav(){ return `<div class="fd-seg" role="tablist" aria-label="Plan sections" style="margin-top:10px">${[["block","Block"],["sessions","Sessions"],["programmes","Programmes"]].map(([k,l])=>`<button data-pview="${k}" aria-pressed="${planView()===k}">${l}</button>`).join("")}</div>`; }
+/* open the session editor, from the top of the page */
+function showMyPlan(sess){ state.tab="plan"; state.planView="sessions"; if(sess) state.planOpen=sess; }
 function programmesHTML(){
   const b=state.block;
   const list=state.programmes.length
@@ -3053,10 +3136,10 @@ function currentBlockHTML(){
     <div class="disp" style="font-size:15px">Current block</div>
     <div class="blockrow"><label class="fld"><span class="fl">Block name</span><input id="blockname" value="${esc(b.name)}"></label>
     <label class="fld"><span class="fl">Length</span><select id="blockweeks">${[2,3,4,5,6,7,8,9,10,11,12].map(n=>`<option value="${n}"${n===BW()?" selected":""}>${n} weeks</option>`).join("")}</select></label></div>
-    <div class="hint">Started ${esc(shortDate(b.start))} · ${st.sessions}/${st.planned} sessions done · ${st.sets} sets logged${base?` · from “${esc(base.name)}”`:""}</div>
+    <label class="fld" style="margin-top:8px"><span class="fl">Start date</span><input id="blockstart" type="date" value="${esc(b.start)}"></label>
+    <div class="hint">${st.sessions}/${st.planned} sessions done · ${st.sets} sets logged${base?` · from “${esc(base.name)}”`:""}</div>
     <div class="formline" style="margin-top:10px"><button class="btn" data-viewpg="">View plan</button><button class="btn primary" id="saveprog">Save plan as programme</button><button class="btn" id="endblock">End block…</button><button class="btn" id="alldyn">Dynamic double on every exercise</button></div>
-  </div>
-  <div class="sect disp">Sessions</div>`;
+  </div>`;
 }
 /* Lee's own volume landmarks (from Workouts.xlsx): [MAV, MRV low, MRV high] sets per week. Back and Delts are his groups, so they add up the app's finer muscles. */
 const LM={Chest:[14,16,18], Back:[18,20,22], Triceps:[12,14,16], Biceps:[14,16,18], Delts:[12,14,16], Quads:[16,18,20], Glutes:[14,16,18], Hams:[12,14,16]};
@@ -3097,8 +3180,10 @@ function pwTableHTML(sess,m,slot,k){
 }
 function planHTML(){
   const vs=state.volSel||(state.volSel={m:1,w:1}); vs.m=Math.min(vs.m,MONTHS()); vs.w=Math.min(vs.w,wksIn(vs.m)||1);
-  if(planView()==="programmes") return planNav()+programmesHTML();
-  let out=planNav()+currentBlockHTML();
+  const view=planView();
+  if(view==="programmes") return planNav()+programmesHTML();
+  if(view==="block") return planNav()+currentBlockHTML()+Food.blockPlanHTML(state.block.start,BW());
+  let out=planNav();
   for(const s of visSessions()){
     const open=state.planOpen===s, mm=Math.min(state.planMonth[s]||1,MONTHS());
     let body="";
@@ -3138,6 +3223,7 @@ function planHTML(){
     out+=`<div class="acc"><button data-acc="${s}" aria-expanded="${open}"><span class="disp" style="font-size:16px">Session ${s}</span><span class="st num">${filled}/7 chosen${toPick?" · "+toPick+" to pick":""}</span></button>${body}</div>`;
   }
   if(!visSessions().includes("E")) out+=`<button class="btn" id="addE" style="width:100%">＋ Add a 5th session (E)</button>`;
+  out+=`<button class="btn primary" id="saveprog" style="width:100%; margin-top:10px">Save plan as programme</button>`;
   const wm=weekMuscles(vs.m,vs.w);
   out+=`<div class="sect disp">Weekly sets by muscle</div>
   <div class="card">
@@ -3495,7 +3581,7 @@ function wireExtra(v){
   wireSync(v);
   v.querySelectorAll("[data-style]").forEach(sel=>sel.addEventListener("change",()=>{
     const [s,mth,slot]=sel.dataset.style.split("|"), p=state.plan[s][mth][slot];
-    if(!(state.tab==="train"&&trainSub()==="plan")){ p.style=sel.value; save(); return; }
+    if(state.tab!=="plan"){ p.style=sel.value; save(); return; }
     const n0=parseInt(p.sets)||3, base=p.base||setReps(p,n0)[anchorIdx(p.style||"Straight sets",n0)];
     p.base=base; p.style=sel.value;
     const forced=x=>x==="Rest-pause"||x==="Myo-reps", old=sel.dataset.old||"Straight sets";
@@ -3508,6 +3594,8 @@ function wireExtra(v){
   v.querySelectorAll("[data-vsel]").forEach(seg=>seg.addEventListener("click",e=>{ const b=e.target.closest("button[data-v]"); if(!b) return; state.volSel[seg.dataset.vsel]=+b.dataset.v; save(); render(); }));
   const bn=v.querySelector("#blockname"); if(bn) bn.addEventListener("change",()=>{ state.block.name=bn.value.trim()||"Untitled block"; save(); });
   const sp=v.querySelector("#saveprog"); if(sp) sp.addEventListener("click",()=>promptDlg("Name this programme (using an existing name updates that programme)",(state.programmes.find(x=>x.id===state.block.progId)||{}).name||state.block.name,"Save",n=>{ saveProgramme(n,state.plan,true,BW()); render(); }));
+  const bst=v.querySelector("#blockstart"); if(bst) bst.addEventListener("change",()=>{ if(bst.value) state.block.start=bst.value; save(); render(); });
+  v.querySelectorAll("details[data-fdacc]").forEach(d=>d.addEventListener("toggle",()=>Food.setOpen(d.dataset.fdacc,d.open)));
   const bwk=v.querySelector("#blockweeks"); if(bwk) bwk.addEventListener("change",()=>{ setBlockWeeks(+bwk.value); save(); render(); });
   v.querySelectorAll("[data-pglen]").forEach(sel=>sel.addEventListener("change",()=>{ const pg=state.programmes.find(x=>x.id===sel.dataset.pglen); if(pg.id===state.block.progId) setBlockWeeks(+sel.value); else pg.weeks=+sel.value; save(); render(); }));
   v.querySelectorAll("[data-prlen]").forEach(sel=>sel.addEventListener("change",()=>{ if(state.block.progId==="preset:"+sel.dataset.prlen){ setBlockWeeks(+sel.value); save(); render(); } }));
@@ -3585,7 +3673,7 @@ function wire(){
     });
     const d=v.querySelector("[data-date]"); if(d) d.addEventListener("change",()=>{ getLog(m,w,s,true).date=d.value; save(); });
   }
-  if(state.tab==="train"&&trainSub()==="plan"){
+  if(state.tab==="plan"){
     v.querySelectorAll("[data-pwoff]").forEach(b=>b.addEventListener("click",()=>{
       const [ss,mm,sid]=b.dataset.pwoff.split("|"), q=state.plan[ss][+mm][sid];
       confirmDlg(`Replace the percentage table for “${q.ex||"this exercise"}” in Month ${mm} with manual sets and reps?`,"Use manual sets",()=>{
