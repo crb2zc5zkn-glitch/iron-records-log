@@ -435,7 +435,10 @@ dialog::backdrop{background:rgba(10,10,14,.5)}
 .fd-btns{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:14px}
 .fd-btns .btn{display:flex; align-items:center; justify-content:center; gap:5px; min-height:46px} .fd-btns svg,.fd-head .btn svg{width:15px; height:15px}
 .fd-panel{margin-top:12px; border-top:1px solid var(--line); padding-top:12px}
-.fd-form{display:grid; grid-template-columns:1fr 1fr; gap:10px} .fd-form .full{grid-column:1/-1}
+.fd-form{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; align-items:end} .fd-form>*{min-width:0}
+.food input[type=date]{-webkit-appearance:none; appearance:none; min-width:0; max-width:100%; height:44px; text-align:left}
+.food input[type=date]::-webkit-date-and-time-value{text-align:left; margin:0}
+.food .fd-form>label>input,.food .fd-form>label>select{height:44px} .fd-form .full{grid-column:1/-1}
 @media(max-width:380px){.fd-form{grid-template-columns:1fr}}
 .fd-list{list-style:none; margin:0; padding:0} .fd-list li{display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 0; border-top:1px solid var(--line)} .fd-list li:first-child{border-top:0}
 .fd-list li>div{min-width:0} .fd-name{font-weight:700}
@@ -1767,7 +1770,7 @@ function vToday(){
   h+='<section class="card fd-hero"><div class="hint">Week '+isoWeek(d)+' · w/c '+fmtShort(mondayOf(d))+' · '+esc(pos)+'</div>'+
      '<div class="fd-big num">'+(t.ready?t.kcal.toLocaleString():"—")+'<small>kcal target</small></div>'+pill(t.key);
   if(t.ready) h+='<div class="fd-tiles"><div class="fd-tile"><b class="num">'+t.protein+'<small>g</small></b><span>Protein</span><em>'+t.pc.p+'%</em></div><div class="fd-tile"><b class="num">'+t.fat+'<small>g</small></b><span>Fat</span><em>'+t.pc.f+'%</em></div><div class="fd-tile"><b class="num">'+t.carbs+'<small>g</small></b><span>Carbs</span><em>'+t.pc.c+'%</em></div></div>';
-  else h+='<div class="fd-note">Set your details in <b>Plan</b> and log a weigh-in.</div>';
+  else h+='<div class="fd-note">Add your details in <b>Settings</b> (gear) and your weight in <b>Plan</b>.</div>';
   h+='</section>';
 
   const left=t.ready?t.kcal-tot.k:null;
@@ -1794,7 +1797,7 @@ function todayPanel(t,tot,left){
     return '<div class="fd-form"><label class="full">Saved meal<select id="fd-mealpick">'+sortBy(f.meals,"name").map(m=>'<option value="'+m.id+'">'+esc(m.name)+'</option>').join("")+'</select></label><div class="full"><button class="btn primary wide" data-fa="logMealPick">Log meal</button></div></div>'; }
   if(U.panel==="quick") return pickControls("addFood","Add to day");
   if(U.panel==="suggest"){
-    if(!t.ready) return '<p class="hint">Set your details in Plan.</p>';
+    if(!t.ready) return '<p class="hint">Add your details in Settings and your weight in Plan.</p>';
     if(left<=0) return '<p class="hint">You have reached today’s calories.</p>';
     const fits=f.meals.map(m=>({m,s:sumEntries(m.items)})).filter(x=>x.s.k>=left*0.75&&x.s.k<=left*1.25);
     if(!fits.length) return '<p class="hint">No saved meal fits the '+r0(left)+' kcal left.</p>';
@@ -1833,25 +1836,31 @@ function vFoods(){
   return h;
 }
 
+/* ---------- About you (shown in Settings) ---------- */
+function aboutHTML(){
+  const p=F().profile||{sex:"f",dob:"",age:null,heightCm:"",activity:1.375}, age=F().profile?ageNow(p):null;
+  return '<div class="food"><div class="fd-form">'+
+    '<label>Date of birth'+(age!=null?" (age "+age+")":"")+'<input id="fd-dob" type="date" value="'+(p.dob||"")+'"></label>'+
+    '<label>Height (cm)<input id="fd-cm" type="number" inputmode="decimal" step="0.1" min="100" max="250" value="'+p.heightCm+'"></label>'+
+    '<label>Sex<select id="fd-sex"><option value="f"'+(p.sex==="f"?" selected":"")+'>Female</option><option value="m"'+(p.sex==="m"?" selected":"")+'>Male</option></select></label>'+
+    '<label>Activity<select id="fd-act">'+ACTIVITY.map(a=>'<option value="'+a[0]+'"'+(a[0]===p.activity?" selected":"")+'>'+esc(a[1])+' ('+a[0]+')</option>').join("")+'</select></label>'+
+    '<div class="full"><button class="btn primary wide" data-fa="saveAbout">Save details</button></div></div></div>';
+}
+
 /* ---------- Targets ---------- */
 function vTargets(){
   const f=F(), p=f.profile||{sex:"f",dob:"",age:null,heightCm:"",activity:1.375,fallback:"maintenance"}, w=latestWeight(), ready=!!(f.profile&&w!=null), c=ready?calcTargets("maintenance",w,f.profile):null;
   let h='<section class="card"><div class="sect disp" style="margin-top:0">Your inputs</div><div class="fd-form">'+
     '<label>Current weight (lb)<input id="fd-weight" type="number" inputmode="decimal" step="0.1" min="1" data-fc="weightNow" value="'+(w==null?"":f1(w))+'" placeholder="Enter weight"></label>'+
-    '<label class="full">Phase when no plan covers a day<select id="fd-fb">'+phaseOptions(p.fallback)+'</select></label>'+
-    '<details class="full fd-about"'+(f.profile&&p.heightCm?"":" open")+'><summary>'+(f.profile&&p.heightCm?"About you: "+(p.sex==="m"?"Male":"Female")+" · "+p.heightCm+" cm · age "+ageNow(p)+activityName(p.activity):"About you")+'</summary><div class="fd-form">'+
-    '<label>Date of birth<input id="fd-dob" type="date" value="'+(p.dob||"")+'"></label>'+
-    '<label>Height (cm)<input id="fd-cm" type="number" inputmode="decimal" step="0.1" min="100" max="250" value="'+p.heightCm+'"></label>'+
-    '<label>Sex<select id="fd-sex"><option value="f"'+(p.sex==="f"?" selected":"")+'>Female</option><option value="m"'+(p.sex==="m"?" selected":"")+'>Male</option></select></label>'+
-    '<label class="full">Activity<select id="fd-act">'+ACTIVITY.map(a=>'<option value="'+a[0]+'"'+(a[0]===p.activity?" selected":"")+'>'+a[0]+' · '+esc(a[1])+'</option>').join("")+'</select></label>'+
-    '</div></details>'+
+    (f.profile?'<label class="full">Phase when no plan covers a day<select id="fd-fb">'+phaseOptions(p.fallback)+'</select></label>'
+      :'<div class="full hint">Add your date of birth and height in Settings (gear, top right) to see targets.</div>')+
     '<div class="full"><button class="btn primary wide" data-fa="saveSetup">Save</button></div></div></section>';
   h+='<section class="card"><div class="fd-tiles2"><div class="fd-stat"><b class="num">'+(c?c.bmr.toLocaleString():"—")+'</b><span>BMR (Mifflin-St Jeor)</span></div><div class="fd-stat"><b class="num">'+(c?c.tdee.toLocaleString():"—")+'</b><span>TDEE (BMR × activity)</span></div></div></section>';
   /* one small drop-down per phase: name and calories when shut, macros and limits when open */
   h+='<section class="card"><div class="sect disp" style="margin-top:0">Phase targets</div>'+PHASE_ORDER.map(k=>{
     const pd=PHASES[k], x=ready?calcTargets(k,w,f.profile):null, key="ph-"+k;
     const macros=x?'<div class="fd-tiles">'+[["Protein",x.protein,x.pc.p],["Carbs",x.carbs,x.pc.c],["Fat",x.fat,x.pc.f]].map(m=>'<div class="fd-tile"><b class="num">'+m[1]+'<small>g</small></b><span>'+m[0]+'</span><em>'+m[2]+'%</em></div>').join("")+'</div>'
-      :'<div class="hint">Save your details and weight to see calories and macros.</div>';
+      :'<div class="hint">Add your details and weight to see calories and macros.</div>';
     return '<details class="fd-ph" data-fdacc="'+key+'"'+(U.open[key]?" open":"")+'><summary><span class="fd-dot" style="background:'+PHASE_COL[k]+'"></span><span class="fd-phname">'+pd.label+'</span>'+(x?'<span class="num fd-phkcal">'+x.kcal.toLocaleString()+' kcal</span>':"")+'</summary>'+
       '<div class="fd-phbody">'+macros+'<div class="hint">'+pd.pct+'% TDEE · '+pd.protein+' g protein per lb · '+(pd.max!=null?"max "+pd.max+" "+pd.unit:"no time limit")+'</div></div></details>';
   }).join("")+'</section>';
@@ -1916,7 +1925,7 @@ function blockCalHTML(start,weeks){
   }).join("");
   const warns=planWarnings();
   let h='<section class="card"><div class="sect disp" style="margin-top:0">Calories for this block</div>';
-  if(!ready) h+='<div class="fd-note" style="margin:0 0 6px">To see calorie and macro targets, '+(w==null?'enter your current weight':'add your details')+' below.</div>';
+  if(!ready) h+='<div class="fd-note" style="margin:0 0 6px">To see calorie and macro targets, '+(w==null?'enter your current weight below':'add your details in Settings (gear, top right)')+'.</div>';
   const one=groups.length===1?groups[0].key:"";
   h+=rows+'<div class="fd-setcal"><div class="fd-form"><label class="full">Phase for the whole block<select data-fc="blockPhase" data-start="'+start+'" data-weeks="'+weeks+'">'+(one?"":'<option value="" selected disabled>Choose one phase</option>')+
     blockPhases().map(k=>{ const max=PHASES[k].max, long=max!=null&&weeks>max; return '<option value="'+k+'"'+(k===one?" selected":"")+(long&&k!==one?" disabled":"")+'>'+PHASES[k].label+(long?" (max "+max+" weeks)":"")+'</option>'; }).join("")+'</select></label></div></div></section>';
@@ -1946,7 +1955,7 @@ function followBlock(oldStart,oldWeeks,start,weeks){
 function blockPlanHTML(start,weeks){
   const ready=!!(F().profile&&latestWeight()!=null), openT=U.open.targets==null?!ready:U.open.targets;
   const acc=(key,title,open,body)=>'<details class="lacc fd-acc" data-fdacc="'+key+'"'+(open?" open":"")+'><summary>'+title+'</summary><div class="lbody">'+body+'</div></details>';
-  return '<div class="food">'+blockCalHTML(start,weeks)+acc("targets","Your details and targets",openT,vTargets())+acc("phases","All calorie phases and dates",!!U.open.phases,vPlan())+'</div>';
+  return '<div class="food">'+blockCalHTML(start,weeks)+acc("targets","Weight and targets",openT,vTargets())+acc("phases","All calorie phases and dates",!!U.open.phases,vPlan())+'</div>';
 }
 function setOpen(key,open){ U.open[key]=open; }
 
@@ -1992,7 +2001,7 @@ function progHTML(){
 }
 function brief(){
   const f=F(), d=today(), t=targetsFor(d), tot=sumEntries(items(d)), pd=PHASES[t.key];
-  const right=t.ready?(t.kcal-tot.k>=0?r0(t.kcal-tot.k).toLocaleString()+" kcal left":r0(tot.k-t.kcal).toLocaleString()+" kcal over")+" · "+r0(tot.p)+"/"+t.protein+" g protein":"set up in Plan";
+  const right=t.ready?(t.kcal-tot.k>=0?r0(t.kcal-tot.k).toLocaleString()+" kcal left":r0(tot.k-t.kcal).toLocaleString()+" kcal over")+" · "+r0(tot.p)+"/"+t.protein+" g protein":(F().profile?"log your weight in Plan":"add your details in Settings");
   return '<button class="progline fd-brief" data-fa="goFood" aria-label="Open Food"><span class="k disp">Nutrition</span><b>'+esc(pd.label)+'</b><span class="from">'+esc(right)+'</span></button>';
 }
 function html(){ return '<div class="food">'+subnav()+({today:vToday,dash:vDash,foods:vFoods}[U.sub]||vToday)()+'</div>'; }
@@ -2039,9 +2048,12 @@ const A={
   delFood:d=>{ F().foods=F().foods.filter(x=>x.id!==d.id); commit(); },
   importUK:()=>{ const add=ukMissing(); if(!add.length) return toast("Already added."); add.forEach(r=>F().foods.push(ukFood(r))); commit(); toast("Added "+add.length+" foods"); },
   saveSetup:()=>{
+    const el=$("#fd-fb"), p=F().profile; if(p&&el&&PHASES[el.value]) p.fallback=el.value;
+    logCurrentWeight(); commit(); toast("Saved"); },
+  saveAbout:()=>{
     const dob=$("#fd-dob").value, cm=Math.round(num($("#fd-cm").value,0)*10)/10, old=F().profile, age=dob?ageOn(dob,today()):(old&&!old.dob?old.age:null);
     if(age==null) return toast("Enter your date of birth."); if(age<13||age>110) return toast("Check your date of birth. Age must be between 13 and 110."); if(cm<100||cm>250) return toast("Enter your height in cm (100–250).");
-    F().profile={sex:$("#fd-sex").value==="m"?"m":"f",dob,age,heightCm:cm,activity:num($("#fd-act").value,1.375),fallback:PHASES[$("#fd-fb").value]?$("#fd-fb").value:"maintenance"}; logCurrentWeight(); commit(); toast("Saved"); }
+    F().profile={sex:$("#fd-sex").value==="m"?"m":"f",dob,age,heightCm:cm,activity:num($("#fd-act").value,1.375),fallback:old&&PHASES[old.fallback]?old.fallback:"maintenance"}; commit(); toast("Details saved"); }
 };
 const C={
   weightNow:()=>{
@@ -2067,7 +2079,7 @@ const C={
 };
 function act(name,ds){ const fn=A[name]; if(fn){ fn(ds); return true; } return false; }
 function chg(name,el){ const fn=C[name]; if(fn) fn(el); }
-return {blockPlanHTML,setOpen,html,fix,merge,has,cfg,importLegacy,blank,act,chg,targetsFor,latestWeight,followBlock,sumEntries,items,progHTML,brief,PHASES,PHASE_COL};
+return {aboutHTML,blockPlanHTML,setOpen,html,fix,merge,has,cfg,importLegacy,blank,act,chg,targetsFor,latestWeight,followBlock,sumEntries,items,progHTML,brief,PHASES,PHASE_COL};
 })();
 
 const KEY="bpp5.v1";
@@ -3532,6 +3544,8 @@ function dataHTML(){
   <div class="card">
     <div class="disp" style="font-size:15px">Settings</div>
     <div class="formline"><label>Your name</label><input id="setname" value="${esc(state.name)}" placeholder="Lee" style="flex:1;min-width:120px"></div>
+    <div class="sect disp" style="margin-top:14px">About you</div>
+    ${Food.aboutHTML()}
   </div>
   ${syncCardHTML()}
   <div class="sect disp">Backup &amp; manual transfer</div>
