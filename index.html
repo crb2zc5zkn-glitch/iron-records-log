@@ -494,7 +494,12 @@ svg.body{display:block; width:100%; height:100%}
 .ovtxt{flex:1; min-width:0; line-height:1.25} .ovtxt b{display:block; font-size:14px} .ovtxt span{font-size:12px; color:var(--muted)}
 .ovsets{flex:none; font-size:13px; font-weight:600}
 dialog.wide{width:min(94vw,860px); max-height:88vh}
-.lex .exname-btn{margin:0; padding:0; font-size:15px; text-align:left; color:var(--ink)}
+.lex .exname-btn{flex:1; min-width:0; margin:0; padding:0; font-size:15px; text-align:left; color:var(--ink)}
+.lex .exname-btn small{display:block; font-size:12px; color:var(--muted)}
+.lex .ledit{margin-left:0; font-size:13px; font-weight:700; color:var(--accent); padding:6px 8px}
+.lex button[data-lrm]{margin-left:0}
+.wavewarn{margin-top:6px; padding:8px 10px; border-left:3px solid var(--prim); background:var(--card2); font-size:13px; line-height:1.35}
+dialog .fld{display:block} dialog .fld select{width:100%; min-height:44px; font-size:16px}
 .pgrow{flex-wrap:wrap; gap:6px}
 .pgrow .pginfo{flex:1 1 100%}
 .pgrow .btn{padding:7px 9px}
@@ -568,7 +573,7 @@ const OLD_MAP = {"Push":"Chest","Pull":"Upper Back","Hinge":"Hams","Squat":"Quad
 /* one list of methods. Each sets both the set layout (style) and how the weight goes up (model). */
 const WAVE="Wave loading (Helms)", DOUBLE="Dynamic double progression", TOTAL="Total-rep target";
 const METHODS=[
-  {id:"Wave loading",style:"Straight sets",model:WAVE,desc:"Eric Helms’ three-week wave for compound lifts. Each week adds your weight jump and takes 1 rep off every set (2 reps for an 8-12 range): 8-12 runs 12, 10, 8 and 3-5 runs 5, 4, 3. The next wave starts one jump above the last wave’s week 1. If you miss reps, the weight is held instead of added.",tip:""},
+  {id:"Wave loading",style:"Straight sets",model:WAVE,desc:"Eric Helms’ three-week wave for compound lifts. Each week adds your weight jump and takes 1 rep off every set (2 reps for an 8-12 range): 8-12 runs 12, 10, 8 and 3-5 runs 5, 4, 3. The next wave starts one jump above the last wave’s week 1. If you miss reps, the weight is held instead of added. For compound lifts only, in the 3-5, 4-6, 5-7, 6-8 or 8-12 range.",tip:""},
   {id:"Double progression",style:"Straight sets",model:DOUBLE,desc:"Straight sets in a rep range. Each set moves up on its own: reach the top of the range at or under the target RPE and that set gets the weight jump next time. During the workout the app also advises the next set from the reps and RPE you just logged.",tip:"Each set gets the weight jump once it reaches the top of its range."},
   {id:"Top set + back-offs",style:"Top set + back-offs",model:DOUBLE,desc:"One heavy top set, then about 10% less weight for the later sets with more reps. The weight goes up when the top set reaches the top of its range.",tip:"Set 1 is the heavy top set; later sets use about 10% less weight for more reps. Add weight when the top set reaches the top of its range."},
   {id:"Rest-pause",style:"Rest-pause",model:TOTAL,desc:"A main set, then 2 mini-sets of 3-5 reps at the same weight after 15-25 s rest. The weight goes up once your total reps reach the target. Stable machines and isolations only.",tip:"Set 1 is the main set; rest 15-25 s before each mini-set at the same weight. Add weight once your total reps reach the target."},
@@ -582,23 +587,62 @@ function normPlan(plan){ for(const s in plan||{}) for(const m in plan[s]) for(co
 /* effort: RPE 10 for isolations, 9 for everything else */
 const ISO_RE=/curl|raise|extension|push ?down|press ?down|skull|\bfly\b|flye|crossover|pec deck|reverse pec|kickback|pull ?over|straight.?arm|shrug|abduct|adduct|crunch|sit ?up|rollout|ab wheel|woodchop|face pull|v-up|rotation|twist|pull apart|reverse hyper|side bend/i;
 const isIso=ex=>ISO_RE.test(ex||"");
-const rpeFor=(ex,tier)=>(ex?isIso(ex):tier==="SUPP")?10:9;
 
-/* rep guide, from Helms' recommended ranges for hypertrophy by exercise type */
+/* exercise types: the guide is the limit from Helms' hypertrophy table; start is the range filled in when the exercise is picked */
 const MACHINE_RE=/machine|cable|pull ?down|pulldown|pin.?loaded|plate.?loaded|smith|leg press|hack|pendulum|belt squat|scissor|rotary|lever|pec deck|high row|converging|iron records/i;
 const LOWER_GRP=["Quads","Hams","Glutes","Adductors","Calves","Erectors"];
-const GUIDE={lower:{free:"3-8",mach:"6-12",iso:"8-20"},upper:{free:"3-12",mach:"6-15",iso:"8-20"}};
-const GUIDE_NAME={free:"free-weight compound",mach:"machine compound",iso:"isolation"};
-function guideFor(ex,grp){
-  const g=grp||findGroup(ex);
-  if(!ex||!MUSCLES.includes(g)||g==="Abs"||/carry|plank|hold|sled/i.test(ex)) return null;
-  const half=LOWER_GRP.includes(g)?"lower":"upper", kind=isIso(ex)?"iso":(MACHINE_RE.test(ex)?"mach":"free");
-  return {reps:GUIDE[half][kind],name:(half==="lower"?"Lower ":"Upper ")+GUIDE_NAME[kind]};
+const TYPES={
+  lfw:{name:"Lower free-weight compound",guide:"3-8",start:"5-7"},
+  ufw:{name:"Upper free-weight compound",guide:"3-12",start:"6-8"},
+  lm:{name:"Lower machine compound",guide:"6-12",start:"8-12"},
+  um:{name:"Upper machine compound",guide:"6-15",start:"8-12"},
+  iso:{name:"Isolation",guide:"8-20",start:"12-15"},
+  other:{name:"Core, carry or other",guide:"",start:""}
+};
+const WAVES=["3-5","4-6","5-7","6-8","8-12"];
+const RANGES=["3-5","4-6","5-7","6-8","8-10","8-12","10-12","10-15","12-15","12-20","15-20"];
+function autoType(ex,grp){
+  if(grp==="Abs"||/carry|plank|hold|sled/i.test(ex)) return "other";
+  if(isIso(ex)) return "iso";
+  const lower=LOWER_GRP.includes(grp);
+  return MACHINE_RE.test(ex)?(lower?"lm":"um"):(lower?"lfw":"ufw");
+}
+const exMeta=ex=>(state&&state.exMeta&&state.exMeta[normName(ex)])||{};
+function typeOf(ex,grp){ const t=exMeta(ex).type; return TYPES[t]?t:autoType(ex,findGroup(ex)||grp||""); }
+function fitsType(r,t){ if(!TYPES[t].guide) return true; const [a,b]=repRange(r), [lo,hi]=repRange(TYPES[t].guide); return a>=lo&&b<=hi; }
+function rangeOf(ex,grp){ const t=typeOf(ex,grp), r=exMeta(ex).range; return r&&fitsType(r,t)?r:TYPES[t].start; }
+const effortIso=(ex,grp)=>{ const t=typeOf(ex,grp); return t==="iso"||(t==="other"&&isIso(ex)); };
+const rpeFor=(ex,tier,grp)=>(ex?effortIso(ex,grp):tier==="SUPP")?10:9;
+/* wave loading is for compound lifts, in Helms' five ranges that sit inside the exercise's guide */
+const canWave=(ex,grp)=>!ex||!effortIso(ex,grp);
+function waveChoices(ex,grp){ if(!ex) return WAVES; return canWave(ex,grp)?WAVES.filter(r=>fitsType(r,typeOf(ex,grp))):[]; }
+function slotRange(p){ const u=[...new Set(setReps(p,parseInt(p.sets)>0?parseInt(p.sets):3).map(r=>String(r).replace(/[–—]/g,"-").replace(/\s/g,"")))]; return u.length===1?u[0]:""; }
+function setSlotRange(p,range){
+  p.base=range; p.reps=range; p.sr=styleReps(p.style||"Straight sets",range,parseInt(p.sets)||3);
+  const t=p.ex?typeOf(p.ex,p.grp):"", tier=tierFromReps(range);
+  p.tier=t==="iso"?"SUPP":(t&&t!=="other"&&tier==="SUPP"?"HT":tier);
+}
+/* picking an exercise fills in its range and method */
+function applyExercise(p){
+  if(!p.ex||(p.pw&&p.pw.length)) return;
+  const t=typeOf(p.ex,p.grp), range=rangeOf(p.ex,p.grp);
+  if(!range){ if(p.model===WAVE&&!canWave(p.ex,p.grp)) setMethod(p,METHODS[1]); return; }
+  if((p.style==="Rest-pause"||p.style==="Myo-reps")&&p.setsBase) p.sets=p.setsBase;
+  delete p.setsBase;
+  setMethod(p,(t!=="iso"&&t!=="other"&&WAVES.includes(range))?METHODS[0]:METHODS[1]);
+  setSlotRange(p,range);
+  if(p.model===WAVE&&(!p.prog||+p.prog===2)) p.prog=2.5;
+}
+function waveIssue(p){
+  if(!p.ex||!isWave(p)) return "";
+  if(!canWave(p.ex,p.grp)) return "Wave loading is for compound lifts and this one is an isolation. Choose another method.";
+  const cur=slotRange(p);
+  return waveChoices(p.ex,p.grp).includes(cur)?"":(cur||"A mix of rep ranges")+" isn’t a wave range for this exercise. Choose one under Wave range.";
 }
 function guideText(p){
   if(!p.ex) return "";
-  const g=guideFor(p.ex,p.grp), rpe="Target RPE "+rpeFor(p.ex,p.tier);
-  return g?"Guide: "+g.reps+" reps · "+g.name+" · "+rpe:rpe;
+  const t=TYPES[typeOf(p.ex,p.grp)], rpe="Target RPE "+rpeFor(p.ex,p.tier,p.grp);
+  return t.guide?"Guide: "+t.guide+" reps · "+t.name+" · "+rpe:rpe;
 }
 const GUARDRAILS = ["Compare like with like: more load or reps only counts at the same technique and similar effort.","Rest-pause: cap it at 1–2 exercises per session, on stable machines — never heavy RDLs or free squats.","Judge trends, not workouts: keep a method 6–8 weeks and at least 3–4 exposures before changing it.","Stop a set when form changes, the target muscle stops limiting the set, or pain appears."];
 function LIBKEYS(){ return Object.keys(state.library); }
@@ -2124,7 +2168,7 @@ function blankPlan(){
   return plan;
 }
 let state=null, storageOK=true;
-function defaults(){ return {v:1,name:"",restSec:120,library:JSON.parse(JSON.stringify(LIB_DEFAULT)),custom:{},plan:blankPlan(),logs:{},pos:{m:1,w:1,s:"A"},tab:"train",libSub:"exercises",planOpen:"A",planMonth:{},trendEx:"",programmes:[],hiddenPresets:[],food:Food.blank(),blocks:[],block:{id:uid(),name:"My block",progId:"",start:todayISO()},volSel:{m:1,w:1},pw:0,libOpen:{},sm:{cfg:0,logs:{}}}; }
+function defaults(){ return {v:1,name:"",restSec:120,library:JSON.parse(JSON.stringify(LIB_DEFAULT)),custom:{},plan:blankPlan(),logs:{},pos:{m:1,w:1,s:"A"},tab:"train",exMeta:{},libSub:"exercises",planOpen:"A",planMonth:{},trendEx:"",programmes:[],hiddenPresets:[],food:Food.blank(),blocks:[],block:{id:uid(),name:"My block",progId:"",start:todayISO()},volSel:{m:1,w:1},pw:0,libOpen:{},sm:{cfg:0,logs:{}}}; }
 function load(){
   try{ const raw=localStorage.getItem(KEY); state = raw? Object.assign(defaults(),JSON.parse(raw)) : defaults(); }
   catch(e){ storageOK=false; state=defaults(); }
@@ -2142,6 +2186,7 @@ function migrate(){
   if(!SESSIONS.includes(state.pos.s)) state.pos.s="A";
   if(state.planOpen && !SESSIONS.includes(state.planOpen)) state.planOpen="A";
   if(!Array.isArray(state.programmes)) state.programmes=[];
+  if(!state.exMeta||typeof state.exMeta!=="object") state.exMeta={};
   if(!Array.isArray(state.blocks)) state.blocks=[];
   if(!Array.isArray(state.hiddenPresets)) state.hiddenPresets=[];
   state.food=Food.fix(state.food);
@@ -2386,8 +2431,11 @@ function rxFor(sess,m,w,slot,plan){
   if(prow){ const sr=prow.map(x=>x.r), u=[...new Set(sr)]; return {sets:prow.length, sr, reps:u.join(" / "), rpe:null, rest:"3-5", showRpe:false, pct:prow.map(x=>x.p)}; }
   const live=!plan||plan===state.plan, abs=absWeek(m,w);
   if(live&&isDeload(abs)) return deloadRx(p);
-  const rpe=rpeFor(live?exAt(sess,m,w,slot):p.ex,p.tier);
-  if(isWave(p)) return waveRx(p,wavePos(abs,live).pos,rpe);
+  const ex=live?exAt(sess,m,w,slot):p.ex, rpe=rpeFor(ex,p.tier,ex===p.ex?p.grp:"");
+  if(isWave(p)){
+    if(ex!==p.ex&&!canWave(ex)) return pack(setReps({reps:rangeOf(ex)||p.reps},fullSets(p)),rpe,restFor(p));
+    return waveRx(p,wavePos(abs,live).pos,rpe);
+  }
   return pack(setReps(p,fullSets(p)),rpe,restFor(p));
 }
 /* block length (target weeks, 1-12) and per-set rep ranges */
@@ -2556,7 +2604,7 @@ function progressFor(m,w,s,slot){
   const p=slotPlan(s,m,slot), inc=parseFloat(p.prog)||0, model=p.model||DOUBLE;
   if(pwRow(p,absWeek(m,w))) return {ref:null,delta:()=>0,up:false,msg:""};
   if(isDeload(absWeek(m,w))) return deloadProgress(m,w,s,slot);
-  if(isWave(p)) return waveProgress(m,w,s,slot,p,inc);
+  if(isWave(p)&&canWave(exAt(s,m,w,slot))) return waveProgress(m,w,s,slot,p,inc);
   const ls=workSessions(m,w,s,slot)[0];
   if(!ls) return {ref:null,delta:()=>0,up:false,msg:""};
   const rx=ls.rx, rg=i=>rangeAt(rx,i), oks=ls.oks, full=oks.length>=rx.sets;
@@ -2687,7 +2735,7 @@ function switchFlow(slot){
   $("#sw-one").onclick=()=>{ const nw=pick(); if(!nw) return; rowLog(m,w,s,slot,true).ex=nw; finish(nw); };
   $("#sw-blk").onclick=()=>{ const nw=pick(); if(!nw) return;
     for(let ww=1;ww<w;ww++){ const rl=rowLog(m,ww,s,slot,false); if(rl&&!rl.ex&&(rl.sets||[]).some(x=>okSet(x))) rl.ex=slotPlan(s,m,slot).ex; }
-    const oldPlanEx=p.ex; for(let mm=m;mm<=MONTHS();mm++){ const q=slotPlan(s,mm,slot); if(mm===m||q.ex===oldPlanEx){ q.ex=nw; q.grp=findGroup(nw)||q.grp; } }
+    const oldPlanEx=p.ex; for(let mm=m;mm<=MONTHS();mm++){ const q=slotPlan(s,mm,slot); if(mm===m||q.ex===oldPlanEx){ const changed=q.ex!==nw; q.ex=nw; q.grp=findGroup(nw)||q.grp; if(changed) applyExercise(q); } }
     const rl=rowLog(m,w,s,slot,false); if(rl) delete rl.ex;
     finish(nw); };
 }
@@ -2742,9 +2790,9 @@ let sync=(()=>{
 function persistSync(){ try{ const {url,key,session,deviceId,baseRev,pushedHash,lastSync}=sync; localStorage.setItem(SYNC_KEY,JSON.stringify({url,key,session,deviceId,baseRev,pushedHash,lastSync})); }catch(e){} }
 function hstr(x){ let h=5381; for(let i=0;i<x.length;i++) h=((h<<5)+h+x.charCodeAt(i))|0; return String(h); }
 function canon(o){ if(o===null||typeof o!=="object") return JSON.stringify(o); if(Array.isArray(o)) return "["+o.map(canon).join(",")+"]"; return "{"+Object.keys(o).sort().map(k=>JSON.stringify(k)+":"+canon(o[k])).join(",")+"}"; }
-function contentHash(d){ d=d||state; return hstr(canon({plan:d.plan,library:d.library,logs:d.logs,programmes:d.programmes,blocks:d.blocks,block:d.block,name:d.name,food:d.food})); }
+function contentHash(d){ d=d||state; return hstr(canon({plan:d.plan,library:d.library,logs:d.logs,programmes:d.programmes,blocks:d.blocks,block:d.block,name:d.name,food:d.food,exMeta:d.exMeta||{}})); }
 const HASHES={cfg:null,logs:{},fcfg:null,fdays:{}};
-function cfgDoc(){ return {plan:state.plan,library:state.library,hiddenPresets:state.hiddenPresets,programmes:state.programmes,blocks:state.blocks,block:state.block,name:state.name}; }
+function cfgDoc(){ return {plan:state.plan,library:state.library,hiddenPresets:state.hiddenPresets,programmes:state.programmes,blocks:state.blocks,block:state.block,name:state.name,exMeta:state.exMeta}; }
 function baselineHashes(){ HASHES.cfg=hstr(JSON.stringify(cfgDoc())); HASHES.fcfg=hstr(JSON.stringify(Food.cfg())); HASHES.fdays={}; for(const k in state.food.days) HASHES.fdays[k]=hstr(JSON.stringify(state.food.days[k])); HASHES.logs={}; for(const k in state.logs) HASHES.logs[k]=hstr(JSON.stringify(state.logs[k])); }
 /* remember when each part last changed on this device, so a merge can keep the newer side */
 function stampChanges(){
@@ -2757,9 +2805,9 @@ function stampChanges(){
   for(const k in state.food.days){ const dh=hstr(JSON.stringify(state.food.days[k])); if(HASHES.fdays[k]!==dh){ sm.fdays[k]=now; HASHES.fdays[k]=dh; } }
 }
 baselineHashes();
-function exportDoc(){ return JSON.parse(JSON.stringify({plan:state.plan,library:state.library,hiddenPresets:state.hiddenPresets,logs:state.logs,programmes:state.programmes,blocks:state.blocks,block:state.block,name:state.name,food:state.food,sm:state.sm})); }
+function exportDoc(){ return JSON.parse(JSON.stringify({plan:state.plan,library:state.library,hiddenPresets:state.hiddenPresets,logs:state.logs,programmes:state.programmes,blocks:state.blocks,block:state.block,name:state.name,food:state.food,exMeta:state.exMeta,sm:state.sm})); }
 function applyDoc(d){
-  state.plan=d.plan; state.library=d.library; state.hiddenPresets=d.hiddenPresets||[]; state.logs=d.logs||{}; state.programmes=d.programmes||[]; state.blocks=d.blocks||[]; state.block=d.block; state.name=d.name||""; state.food=d.food||Food.blank(); state.sm=d.sm||{cfg:0,logs:{}};
+  state.plan=d.plan; state.library=d.library; state.hiddenPresets=d.hiddenPresets||[]; state.logs=d.logs||{}; state.programmes=d.programmes||[]; state.blocks=d.blocks||[]; state.block=d.block; state.name=d.name||""; state.exMeta=d.exMeta||{}; state.food=d.food||Food.blank(); state.sm=d.sm||{cfg:0,logs:{}};
   migrate(); baselineHashes();
   clearTimeout(saveT); try{ localStorage.setItem(KEY,JSON.stringify(state)); }catch(e){}
   render();
@@ -2780,7 +2828,7 @@ function mergeDocs(L,R){
   out.blocks=unionById(cp(L.blocks),cp(R.blocks));
   out.programmes=unionById(cp(L.programmes),cp(R.programmes),(x,y)=>(x.saved>=y.saved?x:y));
   out.food=Food.merge(L.food,R.food,L.sm,R.sm);
-  out.library=cp(base.library); out.hiddenPresets=cp(base.hiddenPresets||[]); out.name=base.name||L.name||R.name||"";
+  out.library=cp(base.library); out.exMeta=cp(base.exMeta||{}); out.hiddenPresets=cp(base.hiddenPresets||[]); out.name=base.name||L.name||R.name||"";
   if(L.block.id===R.block.id){
     out.block=cp(base.block); out.plan=cp(base.plan); out.logs={};
     { const other=base===L?R:L; if(other.block.orm||base.block.orm) out.block.orm=Object.assign({},other.block.orm,base.block.orm); }   // 1RMs: keep ones only the other device has
@@ -3275,6 +3323,10 @@ function pwTableHTML(sess,m,slot,k){
     <div class="pwfoot">${plus?`<span>+ means as many reps as you can</span>`:""}<button class="btn" data-pwoff="${k}">Use manual sets</button></div>
   </div>`;
 }
+function waveSel(p,k){
+  const ch=waveChoices(p.ex,p.grp), cur=slotRange(p);
+  return `<select data-wrange="${k}" aria-label="Wave range">${ch.includes(cur)?"":`<option value="" selected disabled>${esc(cur||"Mixed")} reps</option>`}${ch.map(r=>`<option value="${r}"${r===cur?" selected":""}>${r} reps</option>`).join("")}</select>`;
+}
 function waveTip(s,m,slot){
   const p=state.plan[s][m][slot], inc=parseFloat(p.prog)||0, txt=rx=>rx.sets+" × "+rx.reps;
   return esc([1,2,3].map(n=>"Wk "+n+": "+txt(waveRx(p,n,9))).join(" · ")+(inc?" · +"+fmtKg(inc)+" kg a week":" · choose a Weight jump")+". Deload only if needed: "+txt(deloadRx(p))+".");
@@ -3301,7 +3353,7 @@ function planHTML(){
         const nSets=parseInt(p.sets)||3, srs=setReps(p,nSets);
         const repIns=srs.map((r,i)=>`<label class="rp"><span>${i+1}</span><input class="num" type="text" data-srep="${k}|${i}" value="${esc(r)}" aria-label="Reps for set ${i+1}"></label>`).join("");
         const method=methodOf(p);
-        const methodSel=`<select data-method="${k}">${METHODS.map(x=>`<option ${x===method?"selected":""}>${esc(x.id)}</option>`).join("")}</select>`;
+        const methodSel=`<select data-method="${k}">${METHODS.filter(x=>x.model!==WAVE||x===method||canWave(p.ex,p.grp)).map(x=>`<option ${x===method?"selected":""}>${esc(x.id)}</option>`).join("")}</select>`;
         const progSel=`<select data-prog="${k}">${[[0,"None"],[1,"+1 kg"],[1.25,"+1.25 kg"],[2,"+2 kg"],[2.5,"+2.5 kg"],[5,"+5 kg"]].map(([v,l])=>`<option value="${v}" ${+(p.prog||0)===v?"selected":""}>${l}</option>`).join("")}</select>`;
         const isPw=!!(p.pw&&p.pw.length);
         rows+=`<div class="planslot">
@@ -3310,7 +3362,7 @@ function planHTML(){
             ${fld("Muscle",grpSel,"m5")}${fld("Exercise",exSel,"m7")}
             ${isPw?pwTableHTML(s,mm,sl.id,k)
             :`${fld("Sets",setsSel,"m4")}${fld("Method",methodSel,"m8")}
-            <div class="fld wide"><span class="fl">Reps per set</span><div class="srs">${repIns}</div>${p.ex?`<div class="guide">${esc(guideText(p))}</div>`:""}</div>
+            <div class="fld wide"><span class="fl">${isWave(p)?"Wave range":"Reps per set"}</span>${isWave(p)?waveSel(p,k):`<div class="srs">${repIns}</div>`}${p.ex?`<div class="guide">${esc(guideText(p))}</div>`:""}${waveIssue(p)?`<div class="wavewarn" role="alert">${esc(waveIssue(p))}</div>`:""}</div>
             ${fld("Weight jump",progSel,"m4")}<div class="fld m8 styletip" ${isWave(p)?`data-wavetip="${k}"`:""}>${isWave(p)?waveTip(s,mm,sl.id):esc(method.tip)}</div>`}
           </div>
         </div>`;
@@ -3322,7 +3374,8 @@ function planHTML(){
       </div>`;
     }
     const filled=SLOTS.filter(sl=>slotPlan(s,1,sl.id).ex).length, toPick=SLOTS.filter(sl=>{ const q=slotPlan(s,1,sl.id); return !q.ex&&MUSCLES.includes(q.grp); }).length;
-    out+=`<div class="acc"><button data-acc="${s}" aria-expanded="${open}"><span class="disp" style="font-size:16px">Session ${s}</span><span class="st num">${filled}/7 chosen${toPick?" · "+toPick+" to pick":""}</span></button>${body}</div>`;
+    let toCheck=0; for(let mm2=1;mm2<=MONTHS();mm2++) for(const sl of SLOTS) if(waveIssue(slotPlan(s,mm2,sl.id))) toCheck++;
+    out+=`<div class="acc"><button data-acc="${s}" aria-expanded="${open}"><span class="disp" style="font-size:16px">Session ${s}</span><span class="st num">${filled}/7 chosen${toPick?" · "+toPick+" to pick":""}${toCheck?" · "+toCheck+" to check":""}</span></button>${body}</div>`;
   }
   if(!visSessions().includes("E")) out+=`<button class="btn" id="addE" style="width:100%">＋ Add a 5th session (E)</button>`;
   out+=`<button class="btn primary" id="saveprog" style="width:100%; margin-top:10px">Save plan as programme</button>`;
@@ -3523,18 +3576,41 @@ function libHTML(){
   const det=(key,title,count,body)=>`<details class="lacc" data-lk="${esc(key)}"${open[key]?" open":""}><summary><span>${title}</span><span class="count num">${count}</span></summary><div class="lbody">${body}</div></details>`;
   const keys=LIBKEYS(), total=keys.reduce((a,k)=>a+state.library[k].length,0);
   const ex=keys.map(k=>det("m:"+k,esc(k),state.library[k].length,
-    state.library[k].map((e,i)=>`<div class="lex"><button class="exname-btn" data-exinfo="${esc(e)}" data-grp="${esc(k)}">${esc(e)}</button><button data-lrm="${esc(k)}|${i}" aria-label="Remove ${esc(e)}">✕</button></div>`).join("")+
+    state.library[k].map((e,i)=>`<div class="lex"><button class="exname-btn" data-exinfo="${esc(e)}" data-grp="${esc(k)}">${esc(e)}<small>${esc(exSummary(e,k))}</small></button><button class="ledit" data-ledit="${esc(k)}|${i}" aria-label="Edit type and rep range for ${esc(e)}">Edit</button><button data-lrm="${esc(k)}|${i}" aria-label="Remove ${esc(e)}">✕</button></div>`).join("")+
     `<div class="formline"><input data-ladd-in="${esc(k)}" placeholder="Add ${esc(k.toLowerCase())} exercise" style="flex:1;min-width:140px"><button class="btn" data-ladd="${esc(k)}">Add</button></div>`)).join("");
   return `<div class="sect disp" style="margin-top:6px">Exercise library <span class="num">· ${total}</span></div>${ex}`;
 }
+/* change an exercise's type or the range filled in when it is picked */
+function exSummary(ex,grp){ const t=typeOf(ex,grp), r=rangeOf(ex,grp), m=exMeta(ex); return TYPES[t].name+(r?" · "+r+" reps":"")+(m.type||m.range?" · edited":""); }
+function exEditDlg(ex,grp){
+  const auto=autoType(ex,grp), key=normName(ex);
+  const d=dlgOpen(`<p class="dmsg"><b>${esc(ex)}</b></p>
+    <label class="fld"><span class="fl">Type</span><select id="ex-type">${Object.keys(TYPES).map(t=>`<option value="${t}"${t===typeOf(ex,grp)?" selected":""}>${esc(TYPES[t].name)}</option>`).join("")}</select></label>
+    <label class="fld" style="margin-top:10px"><span class="fl">Your rep range</span><select id="ex-range"></select></label>
+    <div class="hint" id="ex-note"></div>
+    <div class="drow" style="margin-top:12px"><button class="btn" id="dlg-no">Cancel</button><button class="btn" id="ex-reset">Reset</button><button class="btn primary" id="dlg-yes">Save</button></div>`);
+  const type=$("#ex-type"), range=$("#ex-range");
+  const fill=want=>{
+    const t=type.value, T=TYPES[t], opts=RANGES.filter(r=>fitsType(r,t));
+    const pick=want&&opts.includes(want)?want:T.start;
+    range.innerHTML=(T.start?"":`<option value="">Don’t fill in</option>`)+opts.map(r=>`<option value="${r}"${r===pick?" selected":""}>${r} reps${r===T.start?" (suggested)":""}</option>`).join("");
+    $("#ex-note").textContent=(t!==auto?"Suggested type: "+TYPES[auto].name+". ":"")+(T.guide?"Guide: "+T.guide+" reps. ":"No rep guide. ")+"Used the next time you pick this exercise; your current plan keeps its reps.";
+  };
+  fill(rangeOf(ex,grp));
+  type.onchange=()=>fill("");
+  $("#dlg-no").onclick=()=>d.close();
+  const done=(meta,msg)=>{ if(meta.type||meta.range) state.exMeta[key]=meta; else delete state.exMeta[key]; d.close(); save(); render(); toast(msg); };
+  $("#ex-reset").onclick=()=>done({},"Back to the suggested type and range");
+  $("#dlg-yes").onclick=()=>{ const meta={}; if(type.value!==auto) meta.type=type.value; if(range.value&&range.value!==TYPES[type.value].start) meta.range=range.value; done(meta,"Saved"); };
+}
 function methodsHTML(){
-  const guideRows=[["Free-weight compound","free"],["Machine compound","mach"],["Isolation","iso"]].map(([l,k])=>`<tr><td>${l}</td><td>${GUIDE.upper[k]}</td><td>${GUIDE.lower[k]}</td></tr>`).join("");
+  const guideRows=Object.values(TYPES).filter(t=>t.guide).map(t=>`<tr><td>${t.name}</td><td>${t.guide}</td><td>${t.start}</td></tr>`).join("");
   return `<div class="sect disp" style="margin-top:6px">Methods</div>
   <div class="card">${METHODS.map(x=>`<div class="ref"><b>${esc(x.id)}</b><p>${esc(x.desc)}</p></div>`).join("")}</div>
   <div class="sect disp">Effort</div>
   <div class="card ref"><p>Compound lifts: <b style="display:inline">RPE 9</b> (1 rep left).</p><p>Isolations: <b style="display:inline">RPE 10</b> (none left).</p></div>
   <div class="sect disp">Rep guide for muscle growth</div>
-  <div class="card"><table class="datat"><tr><th>Exercise type</th><th>Upper</th><th>Lower</th></tr>${guideRows}</table></div>
+  <div class="card"><table class="datat"><tr><th>Exercise type</th><th>Guide</th><th>Starts at</th></tr>${guideRows}</table></div>
   <div class="sect disp">Deload</div>
   <div class="card ref"><p>Only when you need one. Use “Deload this week” on the Train page: sets drop by a third, reps go to the bottom of the range and the weight to your lightest of the last three sessions. A new wave starts the week after. Percentage-based lifts keep their own table.</p></div>
   <div class="sect disp">Guardrails</div>
@@ -3701,10 +3777,16 @@ function wireExtra(v){
       p.sr=styleReps(x.style,base,n); p.reps=p.sr[0]; p.tier=tierFromReps(base);
     }
     setMethod(p,x);
-    if(x.model===WAVE&&(!p.prog||+p.prog===2)) p.prog=2.5;
+    if(x.model===WAVE){
+      const ch=waveChoices(p.ex,p.grp), pref=p.ex?rangeOf(p.ex,p.grp):"";
+      if(ch.length&&!ch.includes(slotRange(p))) setSlotRange(p,ch.includes(pref)?pref:(ch.includes("6-8")?"6-8":ch[0]));
+      if(!p.prog||+p.prog===2) p.prog=2.5;
+    }
     save(); rerender();
     if(old!==x.style&&x.style!=="Straight sets") toast("Reps set to suit "+x.id+" — edit any box");
   }));
+  v.querySelectorAll("[data-wrange]").forEach(sel=>sel.addEventListener("change",()=>{ const [s,mth,slot]=sel.dataset.wrange.split("|"); setSlotRange(state.plan[s][mth][slot],sel.value); save(); rerender(); }));
+  v.querySelectorAll("[data-ledit]").forEach(b=>b.addEventListener("click",()=>{ const [k,i]=b.dataset.ledit.split("|"); exEditDlg(state.library[k][+i],k); }));
   v.querySelectorAll("[data-vsel]").forEach(seg=>seg.addEventListener("click",e=>{ const b=e.target.closest("button[data-v]"); if(!b) return; state.volSel[seg.dataset.vsel]=+b.dataset.v; save(); render(); }));
   const bn=v.querySelector("#blockname"); if(bn) bn.addEventListener("change",()=>{ state.block.name=bn.value.trim()||"Untitled block"; save(); });
   const sp=v.querySelector("#saveprog"); if(sp) sp.addEventListener("click",()=>promptDlg("Name this programme (using an existing name updates that programme)",(state.programmes.find(x=>x.id===state.block.progId)||{}).name||state.block.name,"Save",n=>{ saveProgramme(n,state.plan,true,BW()); render(); }));
@@ -3815,7 +3897,7 @@ function wire(){
       if(p.ex && p.grp && !(state.library[p.grp]||[]).includes(p.ex)) p.ex="";
       save(); render();
     }));
-    v.querySelectorAll("[data-ex]").forEach(sel=>sel.addEventListener("change",()=>{ const [s,mth,slot]=sel.dataset.ex.split("|"); const p=state.plan[s][mth][slot]; p.ex=sel.value; if(p.ex && !p.grp) p.grp=findGroup(p.ex); save(); render(); }));
+    v.querySelectorAll("[data-ex]").forEach(sel=>sel.addEventListener("change",()=>{ const [s,mth,slot]=sel.dataset.ex.split("|"); const p=state.plan[s][mth][slot]; p.ex=sel.value; if(p.ex && !p.grp) p.grp=findGroup(p.ex); applyExercise(p); save(); render(); }));
     v.querySelectorAll("[data-prog]").forEach(sel=>sel.addEventListener("change",()=>{ const [s,mth,slot]=sel.dataset.prog.split("|"); state.plan[s][mth][slot].prog=parseFloat(sel.value)||0; save(); }));
     v.querySelectorAll("[data-ssets]").forEach(sel=>sel.addEventListener("change",()=>{ const [s,mth,slot]=sel.dataset.ssets.split("|"); const p=state.plan[s][mth][slot]; const n0=parseInt(p.sets)||3, base=p.base||setReps(p,n0)[anchorIdx(p.style||"Straight sets",n0)]; delete p.setsBase; p.sets=sel.value===""?"":parseInt(sel.value); const n=parseInt(p.sets)||3; p.sr=(p.style&&p.style!=="Straight sets")?styleReps(p.style,base,n):setReps(p,n); p.reps=p.sr[0]; save(); render(); }));
     v.querySelectorAll("[data-srep]").forEach(inp=>inp.addEventListener("change",()=>{ const [s,mth,slot,i]=inp.dataset.srep.split("|"); const p=state.plan[s][mth][slot]; const n=parseInt(p.sets)||3; p.sr=setReps(p,n); const val=inp.value.trim().replace(/\s+/g,""); if(/\d/.test(val)){ p.sr[+i]=val; if(+i===anchorIdx(p.style||"Straight sets",n)) p.base=val; } else inp.value=p.sr[+i]; p.reps=p.sr[0]; p.tier=tierFromReps(p.base||p.reps); save(); }));
