@@ -1529,20 +1529,19 @@ const Food=(function(){
 "use strict";
 const LB_KG = 0.45359237, CM_IN = 2.54;
 const ACTIVITY = [[1.2,'Sedentary'],[1.375,'Light'],[1.55,'Moderate'],[1.725,'Active']];
-const PHASE_ORDER = ['nuclear','aggressive','maintenance','lean','deload'];
+const PHASE_ORDER = ['nuclear','aggressive','maintenance','lean'];
+/* one calorie and macro target per phase, the same every day (no training or rest day split) */
 const PHASES = {
-  nuclear:{label:'Nuclear Cut', unit:'days', max:2, pct:52, protein:1.4, fat:{train:25, rest:25}, restOnly:true,
-    rule:'Rest days only. 2 days max, once a month. Reintroduce calories over 3–4 days afterwards.'},
-  aggressive:{label:'Aggressive Cut', unit:'weeks', max:6, warnAt:5, pct:70, protein:1.3, fat:{train:21, rest:46},
-    rule:'4–6 weeks max. Carbs up on training days, fat up on rest days. Transition to maintenance before a lean bulk.'},
-  maintenance:{label:'Maintenance', unit:'weeks', max:null, pct:100, protein:1.0, fat:{train:44, rest:96},
-    rule:'Flexible. Use between phases or during a deload. Resets hunger hormones.'},
-  lean:{label:'Lean Bulk', unit:'weeks', max:16, warnAt:14, pct:110, protein:0.9, fat:{train:41, rest:112},
-    rule:'Max 16 weeks. Carb cycle daily. Keep waist gain to 0.5 lb a week or less.'},
-  deload:{label:'Deload', unit:'weeks', max:2, pct:100, protein:1.0, fat:{train:44, rest:96},
-    rule:'1–2 weeks at 100% of maintenance. Cut training volume by about 40%. Protein and fat follow maintenance (assumed; not in the sheet).'}
+  nuclear:{label:'Nuclear Cut', unit:'days', max:2, pct:52, protein:1.4, fat:25,
+    rule:'2 days max, once a month. Reintroduce calories over 3–4 days afterwards.'},
+  aggressive:{label:'Aggressive Cut', unit:'weeks', max:6, warnAt:5, pct:70, protein:1.3, fat:21,
+    rule:'4–6 weeks max. Transition to maintenance before a lean bulk.'},
+  maintenance:{label:'Maintenance', unit:'weeks', max:null, pct:100, protein:1.0, fat:44,
+    rule:'Flexible. Use between phases. Resets hunger hormones.'},
+  lean:{label:'Lean Bulk', unit:'weeks', max:16, warnAt:14, pct:110, protein:0.9, fat:41,
+    rule:'Max 16 weeks. Keep waist gain to 0.5 lb a week or less.'}
 };
-const DEFAULT_LEN = {nuclear:2, aggressive:6, maintenance:4, lean:12, deload:2};
+const DEFAULT_LEN = {nuclear:2, aggressive:6, maintenance:4, lean:12};
 
 /* ---------- UK whole-food database ----------
    Values are per 100 g (drinks per 100 ml), approximate, from typical UK composition tables.
@@ -1620,7 +1619,7 @@ function ukFood(row){
           unit: row[6] ? {name:row[6], g:row[7]} : null};
 }
 
-const PHASE_COL={nuclear:"#D9482B",aggressive:"#E07A3F",maintenance:"#3E9B6A",lean:"#3A78D6",deload:"#7A68D6"};
+const PHASE_COL={nuclear:"#D9482B",aggressive:"#E07A3F",maintenance:"#3E9B6A",lean:"#3A78D6"};
 
 /* ---------- helpers ---------- */
 function num(v,d){ const n=parseFloat(v); return isFinite(n)?n:(d||0); }
@@ -1652,7 +1651,7 @@ const activityName=v=>{ const a=ACTIVITY.find(x=>x[0]===v); return a?" · "+a[1]
 function fix(f){
   const d=blank(); if(!f||typeof f!=="object") return d;
   const o=Object.assign(d,f);
-  o.plan=o.plan||[]; o.days=o.days||{}; o.weights=o.weights||[]; o.delw=o.delw||[]; o.meals=o.meals||[]; o.foods=(o.foods&&o.foods.length)?o.foods:d.foods;
+  o.plan=(o.plan||[]).map(b=>PHASES[b.phase]?b:Object.assign({},b,{phase:"maintenance"})); o.days=o.days||{}; o.weights=o.weights||[]; o.delw=o.delw||[]; o.meals=o.meals||[]; o.foods=(o.foods&&o.foods.length)?o.foods:d.foods;
   o.profile=normProfile(o.profile); return o;
 }
 const F=()=>state.food;
@@ -1710,32 +1709,21 @@ function logCurrentWeight(){
   f.weights=f.weights.filter(w=>w.d!==day); f.weights.push({id:fid(),d:day,lb});
   return true;
 }
-/* Training or rest day, worked out from your workout log unless you set it by hand */
-function autoType(d){
-  const wd=workoutDays();
-  if(wd[d]) return {type:"train",why:"workout logged"};
-  if(Object.keys(wd).length<4) return {type:"train",why:"default until you have some workouts logged"};
-  if(d<today()) return {type:"rest",why:"no workout logged"};
-  let n=0; for(let i=1;i<=8;i++) if(wd[addDays(d,-7*i)]) n++;
-  return n>=4?{type:"train",why:"you usually train on this day"}:{type:"rest",why:"you don't usually train on this day"};
-}
 /* ---------- phase logic ---------- */
 const lenDays=b=>PHASES[b.phase].unit==="days"?b.len:b.len*7;
 const endOf=b=>addDays(b.start,lenDays(b));
-function calcTargets(key,dt,w,p){
+function calcTargets(key,w,p){
   const pd=PHASES[key], kg=w*LB_KG;
   const bmr=r0(10*kg+6.25*p.heightCm-5*ageNow(p)+(p.sex==="m"?5:-161)), tdee=r0(bmr*p.activity), kcal=r0(tdee*pd.pct/100), protein=r0(pd.protein*w);
-  const type=pd.restOnly?"rest":dt, fat=pd.fat[type], carbs=Math.max(0,r0((kcal-protein*4-fat*9)/4));
+  const fat=pd.fat, carbs=Math.max(0,r0((kcal-protein*4-fat*9)/4));
   const pc=kcal?{p:r0(protein*4/kcal*100),f:r0(fat*9/kcal*100),c:r0(carbs*4/kcal*100)}:{p:0,f:0,c:0};
-  return {bmr,tdee,kcal,protein,fat,carbs,type,pc};
+  return {bmr,tdee,kcal,protein,fat,carbs,pc};
 }
 function blockFor(d){ for(const b of sortBy(F().plan,"start")) if(d>=b.start&&d<endOf(b)) return b; return null; }
 function targetsFor(d){
   const f=F(), block=blockFor(d), key=block?block.phase:(f.profile?f.profile.fallback:"maintenance");
-  const rec=f.days[d], w=latestWeight(); let dt, auto=null;
-  if(PHASES[key].restOnly) dt="rest"; else if(rec&&rec.type) dt=rec.type; else { auto=autoType(d); dt=auto.type; }
-  const out={key,block,dayType:dt,auto,ready:false};
-  if(f.profile&&w!=null){ out.ready=true; out.weight=w; Object.assign(out,calcTargets(key,dt,w,f.profile)); }
+  const w=latestWeight(), out={key,block,ready:false};
+  if(f.profile&&w!=null){ out.ready=true; out.weight=w; Object.assign(out,calcTargets(key,w,f.profile)); }
   return out;
 }
 function blockPosition(b,d){ const n=dayDiff(b.start,d); return PHASES[b.phase].unit==="days"?"Day "+(n+1)+" of "+b.len:"Week "+(Math.floor(n/7)+1)+" of "+b.len; }
@@ -1773,10 +1761,6 @@ function vToday(){
   const pos=t.block?blockPosition(t.block,d):"no phase logged, showing "+pd.label;
   h+='<section class="card fd-hero"><div class="hint">Week '+isoWeek(d)+' · w/c '+fmtShort(mondayOf(d))+' · '+esc(pos)+'</div>'+
      '<div class="fd-big num">'+(t.ready?t.kcal.toLocaleString():"—")+'<small>kcal target</small></div>'+pill(t.key);
-  if(!pd.restOnly){
-    h+='<div class="fd-seg" role="group" aria-label="Day type"><button data-fa="dayType" data-type="train" aria-pressed="'+(t.dayType==="train")+'">Training day</button><button data-fa="dayType" data-type="rest" aria-pressed="'+(t.dayType==="rest")+'">Rest day</button></div>';
-    h+='<div class="hint" style="margin-top:6px">'+(t.auto?'Set automatically: '+esc(t.auto.why):'Set by you. <button class="fd-link" data-fa="dayAuto">Use automatic</button>')+'</div>';
-  }
   if(t.ready) h+='<div class="fd-tiles"><div class="fd-tile"><b class="num">'+t.protein+'<small>g</small></b><span>Protein</span><em>'+t.pc.p+'%</em></div><div class="fd-tile"><b class="num">'+t.fat+'<small>g</small></b><span>Fat</span><em>'+t.pc.f+'%</em></div><div class="fd-tile"><b class="num">'+t.carbs+'<small>g</small></b><span>Carbs</span><em>'+t.pc.c+'%</em></div></div>';
   else h+='<div class="fd-note">Set your details in <b>Plan</b> and log a weigh-in.</div>';
   h+='</section>';
@@ -1846,7 +1830,7 @@ function vFoods(){
 
 /* ---------- Targets ---------- */
 function vTargets(){
-  const f=F(), p=f.profile||{sex:"f",dob:"",age:null,heightCm:"",activity:1.375,fallback:"maintenance"}, w=latestWeight(), ready=!!(f.profile&&w!=null), c=ready?calcTargets("maintenance","train",w,f.profile):null;
+  const f=F(), p=f.profile||{sex:"f",dob:"",age:null,heightCm:"",activity:1.375,fallback:"maintenance"}, w=latestWeight(), ready=!!(f.profile&&w!=null), c=ready?calcTargets("maintenance",w,f.profile):null;
   let h='<section class="card"><div class="sect disp" style="margin-top:0">Your inputs</div><div class="fd-form">'+
     '<label>Current weight (lb)<input id="fd-weight" type="number" inputmode="decimal" step="0.1" min="1" data-fc="weightNow" value="'+(w==null?"":f1(w))+'" placeholder="Enter weight"></label>'+
     '<label class="full">Phase when no plan covers a day<select id="fd-fb">'+phaseOptions(p.fallback)+'</select></label>'+
@@ -1858,9 +1842,9 @@ function vTargets(){
     '</div></details>'+
     '<div class="full"><button class="btn primary wide" data-fa="saveSetup">Save</button></div></div></section>';
   h+='<section class="card"><div class="fd-tiles2"><div class="fd-stat"><b class="num">'+(c?c.bmr.toLocaleString():"—")+'</b><span>BMR (Mifflin-St Jeor)</span></div><div class="fd-stat"><b class="num">'+(c?c.tdee.toLocaleString():"—")+'</b><span>TDEE (BMR × activity)</span></div></div></section>';
-  PHASE_ORDER.forEach(k=>{ const pd=PHASES[k], meta=pd.pct+"% TDEE · "+pd.protein+" g/lb · "+(pd.max!=null?"max "+pd.max+" "+pd.unit:"flexible"), dts=pd.restOnly?[["rest","Rest only"]]:[["train","Training"],["rest","Rest"]];
+  PHASE_ORDER.forEach(k=>{ const pd=PHASES[k], meta=pd.pct+"% TDEE · "+pd.protein+" g/lb · "+(pd.max!=null?"max "+pd.max+" "+pd.unit:"flexible"), dts=[["all","Every day"]];
     h+='<section class="card"><div class="fd-head">'+pill(k)+'<span class="hint">'+meta+'</span></div><div style="overflow-x:auto;margin-top:10px"><table class="fd-t"><thead><tr><th>Day</th><th>kcal</th><th>P g</th><th>F g</th><th>C g</th><th>P/F/C %</th></tr></thead><tbody>'+
-      dts.map(([dt,lbl])=>{ if(!ready) return '<tr><td>'+lbl+'</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>'; const x=calcTargets(k,dt,w,f.profile); return '<tr><td>'+lbl+'</td><td>'+x.kcal.toLocaleString()+'</td><td>'+x.protein+'</td><td>'+x.fat+'</td><td>'+x.carbs+'</td><td>'+x.pc.p+'/'+x.pc.f+'/'+x.pc.c+'</td></tr>'; }).join("")+
+      dts.map(([dt,lbl])=>{ if(!ready) return '<tr><td>'+lbl+'</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>'; const x=calcTargets(k,w,f.profile); return '<tr><td>'+lbl+'</td><td>'+x.kcal.toLocaleString()+'</td><td>'+x.protein+'</td><td>'+x.fat+'</td><td>'+x.carbs+'</td><td>'+x.pc.p+'/'+x.pc.f+'/'+x.pc.c+'</td></tr>'; }).join("")+
       '</tbody></table></div></section>'; });
   return h;
 }
@@ -1889,7 +1873,7 @@ function vPlan(){
   if(!plan.length) h+='<p class="hint" style="margin:0">No phases planned.</p>';
   plan.forEach((b,i)=>{
     const pd=PHASES[b.phase], end=addDays(endOf(b),-1), status=t0<b.start?"Planned":(t0<endOf(b)?"Now":"Done"), limit=pd.max!=null?b.len+" of "+pd.max+" "+pd.unit:b.len+" "+pd.unit;
-    const kc=ready?(pd.restOnly?["rest"]:["train","rest"]).map(dt=>{ const c=calcTargets(b.phase,dt,w,p); return '<div class="hint num">'+(dt==="train"?"Training":"Rest")+' · '+c.kcal.toLocaleString()+' kcal · P '+c.protein+' · C '+c.carbs+' · F '+c.fat+'</div>'; }).join(""):'<div class="hint">Set your details and log a weight to see macros.</div>';
+    const kc=ready?(()=>{ const c=calcTargets(b.phase,w,p); return '<div class="hint num">'+c.kcal.toLocaleString()+' kcal · P '+c.protein+' · C '+c.carbs+' · F '+c.fat+' · every day</div>'; })():'<div class="hint">Set your details and log a weight to see macros.</div>';
     h+='<div class="fd-plan"><div class="fd-wk"><div class="hint">From</div><b>'+fmtShort(b.start)+'</b></div><div style="flex:1;min-width:0"><div class="fd-name"><span class="fd-dot" style="background:'+PHASE_COL[b.phase]+'"></span> '+pd.label+' <span class="fd-badge'+(status==="Now"?" now":"")+'">'+status+'</span></div><div class="hint num" style="margin-top:2px">'+fmtShort(b.start)+' to '+fmtShort(end)+' · '+limit+'</div>'+kc+'<div style="margin-top:6px"><button class="btn danger" data-fa="delBlock" data-id="'+b.id+'">Remove</button></div></div></div>';
   });
   return h+'</section>';
@@ -1921,9 +1905,8 @@ function blockCalHTML(start,weeks){
     const a=addDays(start,7*(g.from-1)), z=addDays(start,7*g.to-1), now=t0>=a&&t0<=z, pd=PHASES[g.key];
     let macros="";
     if(ready){
-      const types=pd.restOnly?["rest"]:["train","rest"], c=types.map(dt=>calcTargets(g.key,dt,w,p));
-      macros='<div class="fd-cal"><b class="num">'+c[0].kcal.toLocaleString()+' kcal</b><span class="num">'+c[0].protein+' g protein</span></div>'+
-        c.map((x,i)=>'<div class="hint">'+(types[i]==="train"?"Training":"Rest")+': '+x.carbs+' g carbs · '+x.fat+' g fat</div>').join("");
+      const c=calcTargets(g.key,w,p);
+      macros='<div class="fd-cal"><b class="num">'+c.kcal.toLocaleString()+' kcal</b><span class="num">'+c.protein+' g protein</span></div><div class="hint">'+c.carbs+' g carbs · '+c.fat+' g fat · every day</div>';
     }
     const extra=[...new Set(g.extra)];
     return '<div class="fd-plan'+(now?" fd-now":"")+'"><div class="fd-wk"><div class="hint">'+(g.from===g.to?"Week":"Weeks")+'</div><b>'+g.from+(g.to>g.from?"–"+g.to:"")+'</b></div><div style="flex:1;min-width:0"><div class="fd-name"><span class="fd-dot" style="background:'+PHASE_COL[g.key]+'"></span> '+pd.label+(now?' <span class="fd-badge now">Now</span>':"")+(g.planned?"":' <span class="fd-badge">Default</span>')+'</div><div class="hint num">'+fmtShort(a)+' to '+fmtShort(z)+'</div>'+macros+(extra.length?'<div class="hint">Also includes '+esc(extra.join(", "))+'</div>':"")+'</div></div>';
@@ -2020,7 +2003,6 @@ const A={
   setUnit:d=>{ const el=$("#fd-pqty"); U.pickQty=el?el.value:U.pickQty; U.pickUnit=d.u==="unit"?"unit":"g"; render(); },
   dayAuto:()=>{ const r=F().days[U.date]; if(r){ r.type=""; commit(); } },
   goFood:()=>{ state.tab="food"; U.sub="today"; U.date=today(); save(); render(); window.scrollTo(0,0); },
-  dayType:d=>{ if(PHASES[targetsFor(U.date).key].restOnly) return; const r=F().days[U.date]||(F().days[U.date]={items:[],type:""}); r.type=d.type==="rest"?"rest":"train"; commit(); },
   addFood:()=>{ const e=pickEntry(); if(!e) return; setItems(U.date,items(U.date).concat([e])); U.panel=null; U.pickQty=""; commit(); toast("Added "+e.n); },
   draftAdd:()=>{ const e=pickEntry(); if(!e) return; U.draft.push(e); U.pickQty=""; render(); },
   draftDel:d=>{ U.draft.splice(num(d.idx),1); render(); },
@@ -3442,7 +3424,7 @@ function mapHTML(){
       :`<div class="hint" style="margin-top:10px">No finished sets in this range. Try a longer one.</div>`}
   </div>`;
 }
-function progHTML(){ return calHTML()+Food.progHTML()+mapHTML()+progHTML0()+muscleSectionHTML()+historyHTML(); }
+function progHTML(){ return calHTML()+Food.progHTML()+progHTML0()+muscleSectionHTML()+historyHTML(); }
 function libraryHTML(){
   const cur=state.libSub||"exercises";
   const tabs='<div class="mtabs" role="tablist" aria-label="Library sections">'+LIB_SUBS.map(x=>'<button data-libsub="'+x[0]+'" aria-pressed="'+(cur===x[0])+'">'+x[1]+'</button>').join("")+'</div>';
