@@ -565,7 +565,8 @@ const LIB_DEFAULT = {
 const OLD_MAP = {"Push":"Chest","Pull":"Upper Back","Hinge":"Hams","Squat":"Quads","Lunge":"Quads","Carry":"Forearms","Accessory":"Biceps","Core":"Abs","Back":"Upper Back","Shoulders":"Front Delt","Arms":"Biceps","Hams & Glutes":"Hams","Carry & Conditioning":"Forearms"};
 const STYLES = ["Straight sets", "Top set + back-offs", "Rest-pause", "Myo-reps", "Ascending pyramid", "Reverse pyramid", "Cluster sets", "Drop-set finisher"];
 const STYLE_DESC = {"Straight sets": "Same load and rep target every set, full rest between sets.", "Top set + back-offs": "One hard top set, then drop the load 8–12% for the volume sets. Progress each tier independently.", "Rest-pause": "Main set near failure, rest 15–25 s, then 1–3 short mini-sets at the same load. Stable machines and isolations only.", "Myo-reps": "Higher-rep activation set near failure, then repeated 3–5-rep mini-sets with 15–20 s rests; stop at the first rep drop.", "Ascending pyramid": "Load rises while reps fall; only the last 1–2 sets should be near target RIR.", "Reverse pyramid": "Heaviest set first after a full warm-up, then strip ~10% per set.", "Cluster sets": "Break the set into 2–5-rep clusters with 15–30 s rests; stays shy of failure, keeps bar speed crisp.", "Drop-set finisher": "Final set only: hit near-failure, strip 20–25% and continue without rest."};
-const MODELS = [["Dynamic double progression", "Each set progresses on its own: when a set reaches the top of its rep range at or under your target RPE (or feels well under it), add load on that set only. During the workout it also advises the next set from the reps and RPE you just logged, and drops the load if a set falls below the range.", "Needs consistent logging and honest RIR calls — which this app does for you."], ["Double progression", "Build reps within the range on all sets, then add load and return to the bottom of the range.", "The first set can sandbag while later sets catch up."], ["Linear load", "Keep sets and reps fixed; add the smallest increment after every successful session.", "Runs out eventually — switch to a rep-based model when it stalls."], ["Total-rep target", "Accumulate a rep total across all sets (including mini-sets), then add load.", "Don’t overspend on set 1 to game the total."], ["RIR autoregulation", "Adjust the day’s load so each set lands in the prescribed RIR window; progress = more reps or load at the same RIR.", "Your RIR judgement must be calibrated."], ["Step loading", "Hold one load for ~3 exposures, then make a bigger jump.", "Conservative if you’re progressing faster than the step."]];
+const WAVE = "Wave loading (Helms)";
+const MODELS = [[WAVE, "Eric Helms’ three-week wave for compound lifts. Each week adds your weight jump and takes 1 rep off every set (2 reps for an 8-12 range): 8-12 runs 12, 10, 8 and 3-5 runs 5, 4, 3. Week 4 of the month is a deload: the lightest weight and fewest reps of the wave, with a third fewer sets. The next wave starts one jump above the last wave’s week 1. If you miss reps, this app holds the weight instead of adding.", "For compound lifts. Keep isolation work on double progression."], ["Dynamic double progression", "Each set progresses on its own: when a set reaches the top of its rep range at or under your target RPE (or feels well under it), add load on that set only. During the workout it also advises the next set from the reps and RPE you just logged, and drops the load if a set falls below the range.", "Needs consistent logging and honest RIR calls — which this app does for you."], ["Double progression", "Build reps within the range on all sets, then add load and return to the bottom of the range.", "The first set can sandbag while later sets catch up."], ["Linear load", "Keep sets and reps fixed; add the smallest increment after every successful session.", "Runs out eventually — switch to a rep-based model when it stalls."], ["Total-rep target", "Accumulate a rep total across all sets (including mini-sets), then add load.", "Don’t overspend on set 1 to game the total."], ["RIR autoregulation", "Adjust the day’s load so each set lands in the prescribed RIR window; progress = more reps or load at the same RIR.", "Your RIR judgement must be calibrated."], ["Step loading", "Hold one load for ~3 exposures, then make a bigger jump.", "Conservative if you’re progressing faster than the step."]];
 const GUARDRAILS = ["Use one progression rule per exercise — never add weight, sets, reps and intensity techniques at once.", "Compare like with like: more load or reps only counts at the same technique and similar RIR.", "Rest-pause: cap it at 1–2 exercises per session, on stable machines — never heavy RDLs or free squats.", "Judge trends, not workouts: keep a method 6–8 weeks and at least 3–4 exposures before changing it.", "Stop a set when form changes, the target muscle stops limiting the set, or pain appears."];
 function LIBKEYS(){ return Object.keys(state.library); }
 function findGroup(ex){ for(const g of LIBKEYS()) if(state.library[g].includes(ex)) return g; return ""; }
@@ -2327,10 +2328,19 @@ function pctW(p,abs,pct){
   const b=(p.bump>0&&p.every>0)?Math.floor((abs-1)/p.every)*p.bump:0;
   return Math.round((o+b)*pct/100/2.5)*2.5;
 }
+/* wave loading: weeks 1-3 of each month step the reps down from the top of the range (1 a week, 2 for 8-12); week 4 deloads */
+const isWave=p=>p.model===WAVE&&!(p.pw&&p.pw.length);
+function waveReps(range,wk){ const [lo,hi]=repRange(range), step=Math.max(1,Math.round((hi-lo)/2)); return String(Math.max(1,hi-step*(Math.min(wk,3)-1))); }
+function waveRx(p,w,base){
+  const full=parseInt(p.sets)>0?parseInt(p.sets):3, n=w===4?Math.max(1,Math.round(full*2/3)):full;
+  const all=setReps(p,full).map(r=>waveReps(r,w)), sr=p.style==="Ascending pyramid"?all.slice(-n):all.slice(0,n), u=[...new Set(sr)];
+  return {sets:n, sr, reps:u.join(" / "), rpe:null, rest:p.tier==="PRIM"?base.rest:"1-2", showRpe:false, wave:w};
+}
 function rxFor(sess,m,w,slot,plan){
   const p=(plan||state.plan)[sess][m][slot], d=TIER_DEF[p.tier]||TIER_DEF.PRIM, base=PRESC[m][w-1];
   const prow=pwRow(p,absWeek(m,w));
   if(prow){ const sr=prow.map(x=>x.r), u=[...new Set(sr)]; return {sets:prow.length, sr, reps:u.join(" / "), rpe:null, rest:"3-5", showRpe:false, pct:prow.map(x=>x.p)}; }
+  if(isWave(p)) return waveRx(p,w,base);
   const fixed=parseInt(p.sets), n=fixed>0 ? fixed : (d.wave ? base.sets : 3), sr=setReps(p,n), u=[...new Set(sr)];
   return {
     sets: n,
@@ -2474,10 +2484,39 @@ function liveNote(m,w,s,slot,n){
   }
   return `<div class="livenote ${cls}">${txt}</div>`;
 }
+/* wave loading: which earlier session today's loads are built on (ref), and how many kg to add to it */
+function waveProgress(m,w,s,slot,p,inc){
+  const rx=rxFor(s,m,w,slot), hist=prevSessions(m,w,s,slot,exAt(s,m,w,slot),12).filter(h=>h.w<4);
+  const met=h=>h.oks.length>=h.rx.sets&&h.sets.every((x,i)=>!okSet(x)||x.r>=rangeAt(h.rx,i)[0]);
+  const topW=h=>Math.max(...h.oks.map(x=>parseFloat(x.w)||0));
+  const plus=v=>"+"+fmtKg(v)+" kg", scheme=rx.sets+" × "+rx.reps;
+  const out=(ref,d,msg,up)=>(!inc&&up&&w<4)?{ref,up:false,delta:()=>0,msg:"Set a Weight jump in Plan to get wave loads."}:{ref,up,delta:()=>d,msg};
+  const here=hist.filter(h=>h.m===m);
+  if(w===4&&here.length){
+    const light=here.slice().reverse().reduce((a,h)=>topW(h)<topW(a)?h:a);
+    return out(light,0,"Deload: "+scheme+" at this wave’s lightest weight",true);
+  }
+  if(w<4&&here.length){
+    const last=here[0], ok=met(last), d=ok?inc*(w-last.w):0;
+    return out(last,d,ok?"Wave week "+w+": "+plus(d)+", "+scheme:"Reps missed in week "+last.w+" → keep the same weight",ok);
+  }
+  const before=hist.filter(h=>h.m<m);
+  if(before.length){
+    const wave=before.filter(h=>h.m===before[0].m), first=wave[wave.length-1], clean=wave.every(met);
+    const start=(clean?inc:0)-(first.w-1)*inc;
+    if(w===4) return out(first,start,"Deload: "+scheme+", light and crisp",true);
+    const d=start+(w-1)*inc;
+    const msg=w===1?(clean?"New wave: "+plus(inc)+" on last wave’s week 1, "+scheme:"Reps missed last wave → repeat its week 1 weight")
+      :"Wave week "+w+": loads built from last wave, "+scheme;
+    return out(first,d,msg,clean||w>1);
+  }
+  return {ref:null,up:false,delta:()=>0,msg:w===4?"Deload: "+scheme+" with an easy weight":"Wave week "+w+": "+scheme+". Pick a weight you can lift for every rep without failing."};
+}
 /* what the slot's progression model says about last session: {up, delta(setIndex)->kg to add, msg} */
 function progressFor(m,w,s,slot){
   const p=slotPlan(s,m,slot), inc=parseFloat(p.prog)||0, model=p.model||"Double progression";
   if(pwRow(p,absWeek(m,w))) return {delta:()=>0,up:false,msg:""};
+  if(isWave(p)) return waveProgress(m,w,s,slot,p,inc);
   const hist=prevSessions(m,w,s,slot,exAt(s,m,w,slot),3), none={delta:()=>0,up:false,msg:""};
   if(!hist.length) return none;
   const ls=hist[0], rx=ls.rx, rg=i=>rangeAt(rx,i), oks=ls.oks, full=oks.length>=rx.sets;
@@ -2530,8 +2569,8 @@ function suggestW(m,w,s,slot,i){
   }else if(i!==ref&&rl&&rl.sets&&has(rl.sets[ref])){
     return {v:fmtKg(roundW(parseFloat(rl.sets[ref].w)*styleMult(style,i,n)/styleMult(style,ref,n))),up:false};
   }
-  const ls=lastSession(m,w,s,slot,exAt(s,m,w,slot)); if(!ls) return null;
-  const pr=progressFor(m,w,s,slot), pick=k=>okSet(ls.sets[k])?ls.sets[k]:ls.oks[ls.oks.length-1];
+  const pr=progressFor(m,w,s,slot), ls=isWave(p)?pr.ref:lastSession(m,w,s,slot,exAt(s,m,w,slot)); if(!ls) return null;
+  const pick=k=>okSet(ls.sets[k])?ls.sets[k]:ls.oks[ls.oks.length-1];
   const k0=shaped?ref:i, base=parseFloat(pick(k0).w); if(isNaN(base)) return null;
   const d=pr.delta(k0);
   if(!shaped) return {v:fmtKg(base+d),up:d>0};
@@ -3210,6 +3249,11 @@ function pwTableHTML(sess,m,slot,k){
     <div class="pwfoot">${plus?`<span>+ means as many reps as you can</span>`:""}<button class="btn" data-pwoff="${k}">Use manual sets</button></div>
   </div>`;
 }
+function waveTip(s,m,slot){
+  const p=state.plan[s][m][slot], inc=parseFloat(p.prog)||0;
+  const wk=[1,2,3,4].map(w=>{ const rx=rxFor(s,m,w,slot); return (w<4?"Wk "+w+": ":"Deload: ")+rx.sets+" × "+rx.reps; });
+  return esc(wk.join(" · ")+(inc?" · +"+fmtKg(inc)+" kg a week":" · choose a Weight jump"));
+}
 function planHTML(){
   const vs=state.volSel||(state.volSel={m:1,w:1}); vs.m=Math.min(vs.m,MONTHS()); vs.w=Math.min(vs.w,wksIn(vs.m)||1);
   const view=planView();
@@ -3242,7 +3286,8 @@ function planHTML(){
             ${isPw?pwTableHTML(s,mm,sl.id,k)
             :`${fld("Sets",setsSel,"m4")}${fld("Set style",styleSel,"m8")}
             <div class="fld wide"><span class="fl">Reps per set</span><div class="srs">${repIns}</div>${(p.style&&STYLE_TIP[p.style])?`<div class="styletip">${esc(STYLE_TIP[p.style])}</div>`:""}</div>
-            ${fld("Progression",modelSel,"m8")}${fld("Weight jump",progSel,"m4")}`}
+            ${fld("Progression",modelSel,"m8")}${fld("Weight jump",progSel,"m4")}
+            ${isWave(p)?`<div class="fld wide styletip" data-wavetip="${k}">${waveTip(s,mm,sl.id)}</div>`:""}`}
           </div>
         </div>`;
       });
@@ -3614,6 +3659,10 @@ function initDock(){
 /* ================= wiring ================= */
 function wireExtra(v){
   wireSync(v);
+  v.querySelectorAll("[data-wavetip]").forEach(tip=>{
+    const k=tip.dataset.wavetip, [s,m,slot]=k.split("|"), box=tip.closest(".planslot");
+    box.addEventListener("change",()=>setTimeout(()=>{ if(tip.isConnected) tip.innerHTML=waveTip(s,+m,slot); },0));
+  });
   v.querySelectorAll("[data-style]").forEach(sel=>sel.addEventListener("change",()=>{
     const [s,mth,slot]=sel.dataset.style.split("|"), p=state.plan[s][mth][slot];
     if(state.tab!=="plan"){ p.style=sel.value; save(); return; }
@@ -3625,7 +3674,7 @@ function wireExtra(v){
     p.sr=styleReps(p.style,base,n); p.reps=p.sr[0]; p.tier=tierFromReps(base); save(); render();
     if(p.style!=="Straight sets") toast("Reps set to suit "+p.style+" — edit any box");
   }));
-  v.querySelectorAll("[data-model]").forEach(sel=>sel.addEventListener("change",()=>{ const [s,mth,slot]=sel.dataset.model.split("|"); state.plan[s][mth][slot].model=sel.value; save(); }));
+  v.querySelectorAll("[data-model]").forEach(sel=>sel.addEventListener("change",()=>{ const [s,mth,slot]=sel.dataset.model.split("|"); state.plan[s][mth][slot].model=sel.value; save(); rerender(); }));
   v.querySelectorAll("[data-vsel]").forEach(seg=>seg.addEventListener("click",e=>{ const b=e.target.closest("button[data-v]"); if(!b) return; state.volSel[seg.dataset.vsel]=+b.dataset.v; save(); render(); }));
   const bn=v.querySelector("#blockname"); if(bn) bn.addEventListener("change",()=>{ state.block.name=bn.value.trim()||"Untitled block"; save(); });
   const sp=v.querySelector("#saveprog"); if(sp) sp.addEventListener("click",()=>promptDlg("Name this programme (using an existing name updates that programme)",(state.programmes.find(x=>x.id===state.block.progId)||{}).name||state.block.name,"Save",n=>{ saveProgramme(n,state.plan,true,BW()); render(); }));
