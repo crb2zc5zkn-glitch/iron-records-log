@@ -2096,17 +2096,18 @@ function blankPlan(){
   return plan;
 }
 let state=null, storageOK=true;
-function defaults(){ return {v:1,name:"",restSec:120,library:JSON.parse(JSON.stringify(LIB_DEFAULT)),custom:{},plan:blankPlan(),logs:{},pos:{m:1,w:1,s:"A"},tab:"train",trainSub:"session",libSub:"exercises",planOpen:"A",planMonth:{},trendEx:"",programmes:[],hiddenPresets:[],food:Food.blank(),blocks:[],block:{id:uid(),name:"My block",progId:"",start:todayISO()},volSel:{m:1,w:1},pw:0,libOpen:{},sm:{cfg:0,logs:{}}}; }
+function defaults(){ return {v:1,name:"",restSec:120,library:JSON.parse(JSON.stringify(LIB_DEFAULT)),custom:{},plan:blankPlan(),logs:{},pos:{m:1,w:1,s:"A"},tab:"train",libSub:"exercises",planOpen:"A",planMonth:{},trendEx:"",programmes:[],hiddenPresets:[],food:Food.blank(),blocks:[],block:{id:uid(),name:"My block",progId:"",start:todayISO()},volSel:{m:1,w:1},pw:0,libOpen:{},sm:{cfg:0,logs:{}}}; }
 function load(){
   try{ const raw=localStorage.getItem(KEY); state = raw? Object.assign(defaults(),JSON.parse(raw)) : defaults(); }
   catch(e){ storageOK=false; state=defaults(); }
   migrate();
 }
 function migrate(){
-  if(state.tab==="lib"){ state.tab="train"; state.trainSub="library"; }
-  if(state.trainSub==="styles"||state.trainSub==="models"){ state.libSub=state.trainSub; state.trainSub="library"; }
-  if(state.trainSub==="plan"){ if(state.tab==="train") state.tab="plan"; state.trainSub="session"; }
-  if(!["session","library"].includes(state.trainSub)) state.trainSub="session";
+  /* the library moved from Train to Plan */
+  if(state.trainSub==="styles"||state.trainSub==="models") state.libSub=state.trainSub;
+  if(state.tab==="lib"||(state.tab==="train"&&["library","styles","models"].includes(state.trainSub))){ state.tab="plan"; state.planView="library"; }
+  if(state.tab==="train"&&state.trainSub==="plan") state.tab="plan";
+  delete state.trainSub;
   if(!["exercises","styles","models"].includes(state.libSub)) state.libSub="exercises";
   if(!["train","plan","food","prog","data"].includes(state.tab)) state.tab="train";
   if(!SESSIONS.includes(state.pos.s)) state.pos.s="A";
@@ -2586,7 +2587,7 @@ function startFlow(pg,opt){
   opt=opt||{};
   const weeks=Math.min(12,Math.max(1,parseInt(opt.weeks||pg.weeks)||12)), st=blockStats(state.plan,state.logs);
   const use=()=>opt.clone?saveProgramme(pg.name+" (copy)",pg.plan,false,weeks):pg;
-  const done=()=>{ clampPos(); if(opt.clone) showMyPlan("A"); else { state.tab="train"; state.trainSub="session"; } setTimeout(()=>window.scrollTo(0,0),0); };
+  const done=()=>{ clampPos(); if(opt.clone) showMyPlan("A"); else state.tab="train"; setTimeout(()=>window.scrollTo(0,0),0); };
   const sub1=st.sets?`Saves “${state.block.name}” (${st.sets} sets logged) to Programme history. Logs start empty.`:"Logs start empty.";
   choiceDlg(`${opt.clone?"Clone":"Start"} “${pg.name}” · ${weeks} weeks`+(opt.clone?". A copy is saved under Saved programmes so you can edit it.":"."),[
     {label:"Start a new block",sub:sub1,primary:true,fn:()=>{ archiveBlock(); const g=use(); applyProgramme(g); state.block={id:uid(),name:opt.clone?g.name:pg.name,progId:g.id,start:todayISO(),weeks,orm:Object.assign({},state.block.orm)}; resetForNewBlock(); done(); save(); toast((opt.clone?"Cloned “":"Started “")+pg.name+"”"); render(); }},
@@ -2653,16 +2654,12 @@ function promptDlg(msg,value,okLabel,cb){
 
 /* ================= tabs ================= */
 document.querySelectorAll("nav [data-tab]").forEach(b=>b.addEventListener("click",()=>{ state.tab=b.dataset.tab; entry=null; renderDock(); save(); render(); }));
-const TRAIN_SUBS=[["session","Workout"],["library","Library"]];
 const LIB_SUBS=[["exercises","Exercises"],["styles","Set styles"],["models","Progression"]];
-function trainSub(){ return state.trainSub||"session"; }
-function trainSubnav(){ return '<div class="fd-seg fd-sub" role="tablist" aria-label="Train sections" style="margin-top:12px">'+TRAIN_SUBS.map(x=>'<button data-tsub="'+x[0]+'" aria-pressed="'+(trainSub()===x[0])+'">'+x[1]+'</button>').join("")+'</div>'; }
-const TRAIN_VIEW={session:()=>trainHTML(),library:()=>libraryHTML()};
 function render(){
   document.querySelectorAll("nav [data-tab]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.tab===(state.tab==="data"?"":state.tab))));
   $("#who").textContent = state.name ? state.name : "personal log";
   const v=$("#view"); document.body.dataset.tab=state.tab;
-  if(state.tab==="train") v.innerHTML=trainSubnav()+TRAIN_VIEW[trainSub()]();
+  if(state.tab==="train") v.innerHTML=trainHTML();
   else if(state.tab==="plan") v.innerHTML=planHTML();
   else if(state.tab==="prog") v.innerHTML=progHTML();
   else if(state.tab==="food") v.innerHTML=Food.html();
@@ -3152,8 +3149,8 @@ function presetsHTML(){
 }
 
 /* ================= PLAN ================= */
-const planView=()=>["sessions","programmes"].includes(state.planView)?state.planView:"block";
-function planNav(){ return `<div class="fd-seg" role="tablist" aria-label="Plan sections" style="margin-top:10px">${[["block","Block"],["sessions","Sessions"],["programmes","Programmes"]].map(([k,l])=>`<button data-pview="${k}" aria-pressed="${planView()===k}">${l}</button>`).join("")}</div>`; }
+const planView=()=>["sessions","programmes","library"].includes(state.planView)?state.planView:"block";
+function planNav(){ return `<div class="fd-seg" role="tablist" aria-label="Plan sections" style="margin-top:10px">${[["block","Block"],["sessions","Sessions"],["programmes","Programmes"],["library","Library"]].map(([k,l])=>`<button data-pview="${k}" aria-pressed="${planView()===k}">${l}</button>`).join("")}</div>`; }
 /* open the session editor, from the top of the page */
 function showMyPlan(sess){ state.tab="plan"; state.planView="sessions"; if(sess) state.planOpen=sess; }
 function programmesHTML(){
@@ -3217,6 +3214,7 @@ function planHTML(){
   const vs=state.volSel||(state.volSel={m:1,w:1}); vs.m=Math.min(vs.m,MONTHS()); vs.w=Math.min(vs.w,wksIn(vs.m)||1);
   const view=planView();
   if(view==="programmes") return planNav()+programmesHTML();
+  if(view==="library") return planNav()+libraryHTML();
   if(view==="block") return planNav()+currentBlockHTML()+Food.blockPlanHTML(state.block.start,BW());
   let out=planNav();
   for(const s of visSessions()){
@@ -3663,7 +3661,6 @@ function wire(){
   const v=$("#view");
   wireExtra(v);
   v.querySelectorAll("[data-libsub]").forEach(b=>b.addEventListener("click",()=>{ state.libSub=b.dataset.libsub; save(); render(); }));
-  v.querySelectorAll("[data-tsub]").forEach(b=>b.addEventListener("click",()=>{ state.trainSub=b.dataset.tsub; entry=null; renderDock(); save(); render(); window.scrollTo(0,0); }));
   v.querySelectorAll("[data-back]").forEach(b=>b.addEventListener("click",()=>{ state.tab="prog"; save(); render(); window.scrollTo(0,0); }));
   // segmented pickers
   v.querySelectorAll("[data-pick]").forEach(seg=>seg.addEventListener("click",e=>{
@@ -3671,7 +3668,7 @@ function wire(){
     const k=seg.dataset.pick; state.pos[k]= k==="s"? b.dataset.v : +b.dataset.v; clampPos();
     entry=null; renderDock(); save(); render();
   }));
-  if(state.tab==="train"&&trainSub()==="session"){
+  if(state.tab==="train"){
     const {m,w,s}=state.pos;
     v.querySelectorAll("[data-jump]").forEach(b=>b.addEventListener("click",()=>{
       const [mm,ww]=b.dataset.jump.split("|"); state.pos.m=+mm; state.pos.w=+ww; entry=null; renderDock(); save(); render();
