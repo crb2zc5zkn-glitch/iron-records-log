@@ -457,6 +457,9 @@ dialog::backdrop{background:rgba(10,10,14,.5)}
 .fd-setcal{border-top:1px solid var(--line); padding-top:12px; margin-top:4px}
 .fd-range{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px}
 .fd-acc{margin-top:10px}
+.fd-about{border-top:1px solid var(--line); padding-top:10px} .fd-about>summary{cursor:pointer; font-size:14px; font-weight:600; padding:4px 0} .fd-about .fd-form{margin-top:10px}
+.food .lacc .fd-about summary{display:block; padding:4px 0; font-size:14px}
+.food .lacc .fd-about summary::after{content:"Change"; float:right; color:var(--accent)} .food .lacc .fd-about[open] summary::after{content:"Hide"}
 .fd-acc .lbody .card{border:0; box-shadow:none; background:none; padding:10px 0; margin:0; border-radius:0}
 .fd-acc .lbody .card+.card{border-top:1px solid var(--line)}
 .fd-brief{cursor:pointer; width:100%; text-align:left; padding-top:0; color:inherit}
@@ -1632,11 +1635,15 @@ const fid=()=>Math.random().toString(36).slice(2,10);
 
 /* ---------- data ---------- */
 function blank(){ return {v:1,profile:null,plan:[],days:{},weights:[],delw:[],meals:[],foods:UK_FOODS.map(ukFood)}; }
+/* height is kept in cm; age comes from the date of birth when there is one (age is the fallback for older data) */
 function normProfile(p){
   if(!p) return null;
-  const inches=Math.round((p.heightFt!=null)?(num(p.heightFt)*12+num(p.heightIn)):(num(p.heightCm,0)/CM_IN));
-  return {sex:p.sex==="m"?"m":"f",age:num(p.age,35),heightFt:Math.floor(inches/12),heightIn:inches%12,activity:num(p.activity,1.375),fallback:PHASES[p.fallback]?p.fallback:"maintenance"};
+  const cm=num(p.heightCm,0)||(num(p.heightFt)*12+num(p.heightIn))*CM_IN;
+  const dob=/^\d{4}-\d{2}-\d{2}$/.test(p.dob||"")?p.dob:"";
+  return {sex:p.sex==="m"?"m":"f",dob,age:dob?ageOn(dob,todayISO()):num(p.age,35),heightCm:Math.round(cm*10)/10,activity:num(p.activity,1.375),fallback:PHASES[p.fallback]?p.fallback:"maintenance"};
 }
+function ageOn(dob,day){ return Number(day.slice(0,4))-Number(dob.slice(0,4))-(day.slice(5)<dob.slice(5)?1:0); }
+const ageNow=p=>p.dob?ageOn(p.dob,today()):p.age;
 function fix(f){
   const d=blank(); if(!f||typeof f!=="object") return d;
   const o=Object.assign(d,f);
@@ -1711,8 +1718,8 @@ function autoType(d){
 const lenDays=b=>PHASES[b.phase].unit==="days"?b.len:b.len*7;
 const endOf=b=>addDays(b.start,lenDays(b));
 function calcTargets(key,dt,w,p){
-  const pd=PHASES[key], kg=w*LB_KG, inches=p.heightFt*12+p.heightIn;
-  const bmr=r0(10*kg+6.25*(inches*CM_IN)-5*p.age+(p.sex==="m"?5:-161)), tdee=r0(bmr*p.activity), kcal=r0(tdee*pd.pct/100), protein=r0(pd.protein*w);
+  const pd=PHASES[key], kg=w*LB_KG;
+  const bmr=r0(10*kg+6.25*p.heightCm-5*ageNow(p)+(p.sex==="m"?5:-161)), tdee=r0(bmr*p.activity), kcal=r0(tdee*pd.pct/100), protein=r0(pd.protein*w);
   const type=pd.restOnly?"rest":dt, fat=pd.fat[type], carbs=Math.max(0,r0((kcal-protein*4-fat*9)/4));
   const pc=kcal?{p:r0(protein*4/kcal*100),f:r0(fat*9/kcal*100),c:r0(carbs*4/kcal*100)}:{p:0,f:0,c:0};
   return {bmr,tdee,kcal,protein,fat,carbs,type,pc};
@@ -1834,15 +1841,15 @@ function vFoods(){
 
 /* ---------- Targets ---------- */
 function vTargets(){
-  const f=F(), p=f.profile||{sex:"f",age:35,heightFt:5,heightIn:5,activity:1.375,fallback:"maintenance"}, w=latestWeight(), ready=!!(f.profile&&w!=null), c=ready?calcTargets("maintenance","train",w,f.profile):null;
+  const f=F(), p=f.profile||{sex:"f",dob:"",age:null,heightCm:"",activity:1.375,fallback:"maintenance"}, w=latestWeight(), ready=!!(f.profile&&w!=null), c=ready?calcTargets("maintenance","train",w,f.profile):null;
   let h='<section class="card"><div class="sect disp" style="margin-top:0">Your inputs</div><div class="fd-form">'+
     '<label>Current weight (lb)<input id="fd-weight" type="number" inputmode="decimal" step="0.1" min="1" data-fc="weightNow" value="'+(w==null?"":f1(w))+'" placeholder="Enter weight"></label>'+
-    '<label>Age<input id="fd-age" type="number" inputmode="numeric" min="13" max="110" value="'+p.age+'"></label>'+
-    '<label>Height (ft)<input id="fd-ft" type="number" inputmode="numeric" min="3" max="8" value="'+p.heightFt+'"></label>'+
-    '<label>Height (in)<input id="fd-in" type="number" inputmode="numeric" min="0" max="11" value="'+p.heightIn+'"></label>'+
-    '<label>Sex<select id="fd-sex"><option value="f"'+(p.sex==="f"?" selected":"")+'>Female</option><option value="m"'+(p.sex==="m"?" selected":"")+'>Male</option></select></label>'+
     '<label>Activity<select id="fd-act">'+ACTIVITY.map(a=>'<option value="'+a[0]+'"'+(a[0]===p.activity?" selected":"")+'>'+a[0]+' · '+esc(a[1])+'</option>').join("")+'</select></label>'+
     '<label class="full">Phase when no plan covers a day<select id="fd-fb">'+phaseOptions(p.fallback)+'</select></label>'+
+    '<details class="full fd-about"'+(f.profile&&p.heightCm?"":" open")+'><summary>'+(f.profile&&p.heightCm?"About you: "+(p.sex==="m"?"Male":"Female")+" · "+p.heightCm+" cm · age "+ageNow(p):"About you")+'</summary><div class="fd-form">'+
+    '<label>Date of birth<input id="fd-dob" type="date" value="'+(p.dob||"")+'"></label>'+
+    '<label>Height (cm)<input id="fd-cm" type="number" inputmode="decimal" step="0.1" min="100" max="250" value="'+p.heightCm+'"></label>'+
+    '<label>Sex<select id="fd-sex"><option value="f"'+(p.sex==="f"?" selected":"")+'>Female</option><option value="m"'+(p.sex==="m"?" selected":"")+'>Male</option></select></label>'+'</div></details>'+
     '<div class="full"><button class="btn primary wide" data-fa="saveSetup">Save</button></div></div></section>';
   h+='<section class="card"><div class="fd-tiles2"><div class="fd-stat"><b class="num">'+(c?c.bmr.toLocaleString():"—")+'</b><span>BMR (Mifflin-St Jeor)</span></div><div class="fd-stat"><b class="num">'+(c?c.tdee.toLocaleString():"—")+'</b><span>TDEE (BMR × activity)</span></div></div></section>';
   PHASE_ORDER.forEach(k=>{ const pd=PHASES[k], meta=pd.pct+"% TDEE · "+pd.protein+" g/lb · "+(pd.max!=null?"max "+pd.max+" "+pd.unit:"flexible"), dts=pd.restOnly?[["rest","Rest only"]]:[["train","Training"],["rest","Rest"]];
@@ -2043,16 +2050,16 @@ const A={
   delFood:d=>{ F().foods=F().foods.filter(x=>x.id!==d.id); commit(); },
   importUK:()=>{ const add=ukMissing(); if(!add.length) return toast("Already added."); add.forEach(r=>F().foods.push(ukFood(r))); commit(); toast("Added "+add.length+" foods"); },
   saveSetup:()=>{
-    const age=num($("#fd-age").value,0), ft=num($("#fd-ft").value,0), inch=num($("#fd-in").value,-1);
-    if(age<13||age>110) return toast("Age must be between 13 and 110."); if(ft<3||ft>8||inch<0||inch>11) return toast("Enter height as feet (3–8) and inches (0–11).");
-    F().profile={sex:$("#fd-sex").value==="m"?"m":"f",age,heightFt:Math.round(ft),heightIn:Math.round(inch),activity:num($("#fd-act").value,1.375),fallback:PHASES[$("#fd-fb").value]?$("#fd-fb").value:"maintenance"}; logCurrentWeight(); commit(); toast("Saved"); }
+    const dob=$("#fd-dob").value, cm=Math.round(num($("#fd-cm").value,0)*10)/10, old=F().profile, age=dob?ageOn(dob,today()):(old&&!old.dob?old.age:null);
+    if(age==null) return toast("Enter your date of birth."); if(age<13||age>110) return toast("Check your date of birth. Age must be between 13 and 110."); if(cm<100||cm>250) return toast("Enter your height in cm (100–250).");
+    F().profile={sex:$("#fd-sex").value==="m"?"m":"f",dob,age,heightCm:cm,activity:num($("#fd-act").value,1.375),fallback:PHASES[$("#fd-fb").value]?$("#fd-fb").value:"maintenance"}; logCurrentWeight(); commit(); toast("Saved"); }
 };
 const C={
   weightNow:()=>{
     if(!logCurrentWeight()) return;
     U.open.targets=true; save(); toast("Weight saved");
     /* short delay so a tap on Save still lands; unsaved details are kept across the redraw */
-    setTimeout(()=>{ const keep=["fd-age","fd-ft","fd-in","fd-sex","fd-act","fd-fb"].map(id=>[id,$("#"+id)]).filter(x=>x[1]).map(([id,el])=>[id,el.value]); render(); keep.forEach(([id,val])=>{ const el=$("#"+id); if(el) el.value=val; }); },300);
+    setTimeout(()=>{ const keep=["fd-dob","fd-cm","fd-sex","fd-act","fd-fb"].map(id=>[id,$("#"+id)]).filter(x=>x[1]).map(([id,el])=>[id,el.value]); render(); keep.forEach(([id,val])=>{ const el=$("#"+id); if(el) el.value=val; }); },300);
   },
   planPhase:el=>{ U.planPhase=el.value; render(); },
   calPhase:el=>{ U.calPhase=el.value; U.calTo=null; render(); },
