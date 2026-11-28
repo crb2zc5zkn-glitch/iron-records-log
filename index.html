@@ -1685,6 +1685,15 @@ const items=d=>(F().days[d]&&F().days[d].items)||[];
 function setItems(d,list){ const r=F().days[d]||(F().days[d]={items:[],type:""}); r.items=list; }
 function latestWeight(){ const ws=sortBy(F().weights,"d"); return ws.length?ws[ws.length-1].lb:null; }
 
+/* the weight box under "Your details" saves what you type as today's weigh-in */
+function logCurrentWeight(){
+  const el=$("#fd-weight"), lb=el?Math.round(num(el.value,0)*10)/10:0, cur=latestWeight();
+  if(lb<=0||(cur!=null&&Math.round(cur*10)/10===lb)) return false;
+  const f=F(), day=today();
+  f.weights.filter(w=>w.d===day).forEach(w=>{ if(!f.delw.includes(w.id)) f.delw.push(w.id); });
+  f.weights=f.weights.filter(w=>w.d!==day); f.weights.push({id:fid(),d:day,lb});
+  return true;
+}
 /* Training or rest day, worked out from your workout log unless you set it by hand */
 function autoType(d){
   const wd=workoutDays();
@@ -1823,7 +1832,7 @@ function vFoods(){
 function vTargets(){
   const f=F(), p=f.profile||{sex:"f",age:35,heightFt:5,heightIn:5,activity:1.375,fallback:"maintenance"}, w=latestWeight(), ready=!!(f.profile&&w!=null), c=ready?calcTargets("maintenance","train",w,f.profile):null;
   let h='<section class="card"><div class="sect disp" style="margin-top:0">Your inputs</div><div class="fd-form">'+
-    '<label>Weight (latest weigh-in)<input type="text" readonly value="'+(w==null?"Log a weigh-in":f1(w)+" lb")+'"></label>'+
+    '<label>Current weight (lb)<input id="fd-weight" type="number" inputmode="decimal" step="0.1" min="1" data-fc="weightNow" value="'+(w==null?"":f1(w))+'" placeholder="Enter weight"></label>'+
     '<label>Age<input id="fd-age" type="number" inputmode="numeric" min="13" max="110" value="'+p.age+'"></label>'+
     '<label>Height (ft)<input id="fd-ft" type="number" inputmode="numeric" min="3" max="8" value="'+p.heightFt+'"></label>'+
     '<label>Height (in)<input id="fd-in" type="number" inputmode="numeric" min="0" max="11" value="'+p.heightIn+'"></label>'+
@@ -1905,7 +1914,7 @@ function blockCalHTML(start,weeks){
   const pick=calPick(weeks), opts=(from,sel)=>Array.from({length:weeks-from+1},(_,i)=>i+from).map(n=>'<option value="'+n+'"'+(n===sel?" selected":"")+'>Week '+n+'</option>').join("");
   const warns=planWarnings();
   let h='<section class="card"><div class="sect disp" style="margin-top:0">Calories for this block</div>';
-  if(!ready) h+='<div class="fd-note" style="margin:0 0 6px">To see calorie and macro targets, add your details below'+(w==null?' and log a weigh-in in <b>Food</b>':"")+'.</div>';
+  if(!ready) h+='<div class="fd-note" style="margin:0 0 6px">To see calorie and macro targets, '+(w==null?'enter your current weight':'add your details')+' below.</div>';
   h+=rows+'<div class="fd-setcal"><div class="fd-form"><label class="full">Set phase<select data-fc="calPhase">'+blockPhases().map(k=>'<option value="'+k+'"'+(k===pick.phase?" selected":"")+'>'+PHASES[k].label+(PHASES[k].max?" (max "+PHASES[k].max+" weeks)":"")+'</option>').join("")+'</select></label></div>'+
     '<div class="fd-range"><label>From<select data-fc="calFrom">'+opts(1,pick.from)+'</select></label><label>To<select data-fc="calTo">'+opts(pick.from,pick.to)+'</select></label></div>'+
     '<button class="btn primary" data-fa="setCal" data-start="'+start+'" data-weeks="'+weeks+'" style="width:100%;margin-top:10px">Apply to these weeks</button></div></section>';
@@ -2032,9 +2041,15 @@ const A={
   saveSetup:()=>{
     const age=num($("#fd-age").value,0), ft=num($("#fd-ft").value,0), inch=num($("#fd-in").value,-1);
     if(age<13||age>110) return toast("Age must be between 13 and 110."); if(ft<3||ft>8||inch<0||inch>11) return toast("Enter height as feet (3–8) and inches (0–11).");
-    F().profile={sex:$("#fd-sex").value==="m"?"m":"f",age,heightFt:Math.round(ft),heightIn:Math.round(inch),activity:num($("#fd-act").value,1.375),fallback:PHASES[$("#fd-fb").value]?$("#fd-fb").value:"maintenance"}; commit(); toast("Saved"); }
+    F().profile={sex:$("#fd-sex").value==="m"?"m":"f",age,heightFt:Math.round(ft),heightIn:Math.round(inch),activity:num($("#fd-act").value,1.375),fallback:PHASES[$("#fd-fb").value]?$("#fd-fb").value:"maintenance"}; logCurrentWeight(); commit(); toast("Saved"); }
 };
 const C={
+  weightNow:()=>{
+    if(!logCurrentWeight()) return;
+    U.open.targets=true; save(); toast("Weight saved");
+    /* short delay so a tap on Save still lands; unsaved details are kept across the redraw */
+    setTimeout(()=>{ const keep=["fd-age","fd-ft","fd-in","fd-sex","fd-act","fd-fb"].map(id=>[id,$("#"+id)]).filter(x=>x[1]).map(([id,el])=>[id,el.value]); render(); keep.forEach(([id,val])=>{ const el=$("#"+id); if(el) el.value=val; }); },300);
+  },
   planPhase:el=>{ U.planPhase=el.value; render(); },
   calPhase:el=>{ U.calPhase=el.value; U.calTo=null; render(); },
   calFrom:el=>{ U.calFrom=+el.value; U.calTo=null; render(); },
