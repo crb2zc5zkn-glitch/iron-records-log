@@ -1644,6 +1644,7 @@ function normProfile(p){
 }
 function ageOn(dob,day){ return Number(day.slice(0,4))-Number(dob.slice(0,4))-(day.slice(5)<dob.slice(5)?1:0); }
 const ageNow=p=>p.dob?ageOn(p.dob,today()):p.age;
+const activityName=v=>{ const a=ACTIVITY.find(x=>x[0]===v); return a?" · "+a[1].split(/[,(:–—]/)[0].trim()+" activity":""; };
 function fix(f){
   const d=blank(); if(!f||typeof f!=="object") return d;
   const o=Object.assign(d,f);
@@ -1844,12 +1845,13 @@ function vTargets(){
   const f=F(), p=f.profile||{sex:"f",dob:"",age:null,heightCm:"",activity:1.375,fallback:"maintenance"}, w=latestWeight(), ready=!!(f.profile&&w!=null), c=ready?calcTargets("maintenance","train",w,f.profile):null;
   let h='<section class="card"><div class="sect disp" style="margin-top:0">Your inputs</div><div class="fd-form">'+
     '<label>Current weight (lb)<input id="fd-weight" type="number" inputmode="decimal" step="0.1" min="1" data-fc="weightNow" value="'+(w==null?"":f1(w))+'" placeholder="Enter weight"></label>'+
-    '<label>Activity<select id="fd-act">'+ACTIVITY.map(a=>'<option value="'+a[0]+'"'+(a[0]===p.activity?" selected":"")+'>'+a[0]+' · '+esc(a[1])+'</option>').join("")+'</select></label>'+
     '<label class="full">Phase when no plan covers a day<select id="fd-fb">'+phaseOptions(p.fallback)+'</select></label>'+
-    '<details class="full fd-about"'+(f.profile&&p.heightCm?"":" open")+'><summary>'+(f.profile&&p.heightCm?"About you: "+(p.sex==="m"?"Male":"Female")+" · "+p.heightCm+" cm · age "+ageNow(p):"About you")+'</summary><div class="fd-form">'+
+    '<details class="full fd-about"'+(f.profile&&p.heightCm?"":" open")+'><summary>'+(f.profile&&p.heightCm?"About you: "+(p.sex==="m"?"Male":"Female")+" · "+p.heightCm+" cm · age "+ageNow(p)+activityName(p.activity):"About you")+'</summary><div class="fd-form">'+
     '<label>Date of birth<input id="fd-dob" type="date" value="'+(p.dob||"")+'"></label>'+
     '<label>Height (cm)<input id="fd-cm" type="number" inputmode="decimal" step="0.1" min="100" max="250" value="'+p.heightCm+'"></label>'+
-    '<label>Sex<select id="fd-sex"><option value="f"'+(p.sex==="f"?" selected":"")+'>Female</option><option value="m"'+(p.sex==="m"?" selected":"")+'>Male</option></select></label>'+'</div></details>'+
+    '<label>Sex<select id="fd-sex"><option value="f"'+(p.sex==="f"?" selected":"")+'>Female</option><option value="m"'+(p.sex==="m"?" selected":"")+'>Male</option></select></label>'+
+    '<label class="full">Activity<select id="fd-act">'+ACTIVITY.map(a=>'<option value="'+a[0]+'"'+(a[0]===p.activity?" selected":"")+'>'+a[0]+' · '+esc(a[1])+'</option>').join("")+'</select></label>'+
+    '</div></details>'+
     '<div class="full"><button class="btn primary wide" data-fa="saveSetup">Save</button></div></div></section>';
   h+='<section class="card"><div class="fd-tiles2"><div class="fd-stat"><b class="num">'+(c?c.bmr.toLocaleString():"—")+'</b><span>BMR (Mifflin-St Jeor)</span></div><div class="fd-stat"><b class="num">'+(c?c.tdee.toLocaleString():"—")+'</b><span>TDEE (BMR × activity)</span></div></div></section>';
   PHASE_ORDER.forEach(k=>{ const pd=PHASES[k], meta=pd.pct+"% TDEE · "+pd.protein+" g/lb · "+(pd.max!=null?"max "+pd.max+" "+pd.unit:"flexible"), dts=pd.restOnly?[["rest","Rest only"]]:[["train","Training"],["rest","Rest"]];
