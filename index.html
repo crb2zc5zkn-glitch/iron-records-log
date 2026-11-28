@@ -456,6 +456,12 @@ dialog::backdrop{background:rgba(10,10,14,.5)}
 .fd-cal{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin:6px 0 2px} .fd-cal b{font-size:19px} .fd-cal span{font-size:14px; font-weight:600}
 .fd-setcal{border-top:1px solid var(--line); padding-top:12px; margin-top:4px}
 .fd-acc{margin-top:10px}
+.fd-ph{border-top:1px solid var(--line)} .fd-ph:first-of-type{border-top:0}
+.food .lacc .fd-ph summary{display:flex; align-items:center; gap:10px; min-height:48px; padding:8px 0; font-size:15px; font-weight:700}
+.fd-phname{flex:1; min-width:0} .fd-phkcal{font-size:14px}
+.fd-ph summary::after{content:""; flex:none; width:7px; height:7px; margin:0 4px 3px; border-right:2px solid var(--muted); border-bottom:2px solid var(--muted); transform:rotate(45deg)}
+.fd-ph[open] summary::after{transform:rotate(225deg); margin-bottom:-3px}
+.fd-phbody{padding:0 0 12px} .fd-phbody .fd-tiles{margin-top:2px; text-align:center}
 .fd-about{border-top:1px solid var(--line); padding-top:10px} .fd-about>summary{cursor:pointer; font-size:14px; font-weight:600; padding:4px 0} .fd-about .fd-form{margin-top:10px}
 .food .lacc .fd-about summary{display:block; padding:4px 0; font-size:14px}
 .food .lacc .fd-about summary::after{content:"Change"; float:right; color:var(--accent)} .food .lacc .fd-about[open] summary::after{content:"Hide"}
@@ -1841,10 +1847,14 @@ function vTargets(){
     '</div></details>'+
     '<div class="full"><button class="btn primary wide" data-fa="saveSetup">Save</button></div></div></section>';
   h+='<section class="card"><div class="fd-tiles2"><div class="fd-stat"><b class="num">'+(c?c.bmr.toLocaleString():"—")+'</b><span>BMR (Mifflin-St Jeor)</span></div><div class="fd-stat"><b class="num">'+(c?c.tdee.toLocaleString():"—")+'</b><span>TDEE (BMR × activity)</span></div></div></section>';
-  PHASE_ORDER.forEach(k=>{ const pd=PHASES[k], meta=pd.pct+"% TDEE · "+pd.protein+" g/lb · "+(pd.max!=null?"max "+pd.max+" "+pd.unit:"flexible"), dts=[["all","Every day"]];
-    h+='<section class="card"><div class="fd-head">'+pill(k)+'<span class="hint">'+meta+'</span></div><div style="overflow-x:auto;margin-top:10px"><table class="fd-t"><thead><tr><th>Day</th><th>kcal</th><th>P g</th><th>F g</th><th>C g</th><th>P/F/C %</th></tr></thead><tbody>'+
-      dts.map(([dt,lbl])=>{ if(!ready) return '<tr><td>'+lbl+'</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>'; const x=calcTargets(k,w,f.profile); return '<tr><td>'+lbl+'</td><td>'+x.kcal.toLocaleString()+'</td><td>'+x.protein+'</td><td>'+x.fat+'</td><td>'+x.carbs+'</td><td>'+x.pc.p+'/'+x.pc.f+'/'+x.pc.c+'</td></tr>'; }).join("")+
-      '</tbody></table></div></section>'; });
+  /* one small drop-down per phase: name and calories when shut, macros and limits when open */
+  h+='<section class="card"><div class="sect disp" style="margin-top:0">Phase targets</div>'+PHASE_ORDER.map(k=>{
+    const pd=PHASES[k], x=ready?calcTargets(k,w,f.profile):null, key="ph-"+k;
+    const macros=x?'<div class="fd-tiles">'+[["Protein",x.protein,x.pc.p],["Carbs",x.carbs,x.pc.c],["Fat",x.fat,x.pc.f]].map(m=>'<div class="fd-tile"><b class="num">'+m[1]+'<small>g</small></b><span>'+m[0]+'</span><em>'+m[2]+'%</em></div>').join("")+'</div>'
+      :'<div class="hint">Save your details and weight to see calories and macros.</div>';
+    return '<details class="fd-ph" data-fdacc="'+key+'"'+(U.open[key]?" open":"")+'><summary><span class="fd-dot" style="background:'+PHASE_COL[k]+'"></span><span class="fd-phname">'+pd.label+'</span>'+(x?'<span class="num fd-phkcal">'+x.kcal.toLocaleString()+' kcal</span>':"")+'</summary>'+
+      '<div class="fd-phbody">'+macros+'<div class="hint">'+pd.pct+'% TDEE · '+pd.protein+' g protein per lb · '+(pd.max!=null?"max "+pd.max+" "+pd.unit:"no time limit")+'</div></div></details>';
+  }).join("")+'</section>';
   return h;
 }
 
