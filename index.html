@@ -220,6 +220,7 @@ body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-in
 .setsel{flex:0 0 76px}
 .styletip{margin-top:6px; font-size:12px; color:var(--muted); line-height:1.35}
 .srs{display:flex; flex-wrap:wrap; gap:6px; min-width:0}
+.rrange{display:flex; align-items:center; gap:8px; font-size:14px; color:var(--muted)} .fld .rrange select{width:84px; min-height:44px; font-size:16px}
 .rp{display:block; width:70px} .rp input{padding-left:6px; padding-right:6px; text-align:center} .rp span{display:block; font-size:10px; color:var(--muted); text-align:center; margin-bottom:1px}
 .lensel{width:auto; min-width:0; padding-right:26px}
 .lenlbl{display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted)}
@@ -3385,6 +3386,13 @@ function waveSel(p,k){
   const ch=waveChoices(p.ex,p.grp), cur=slotRange(p);
   return `<select data-wrange="${k}" aria-label="Wave range">${ch.includes(cur)?"":`<option value="" selected disabled>${esc(cur||"Mixed")} reps</option>`}${ch.map(r=>`<option value="${r}"${r===cur?" selected":""}>${r} reps</option>`).join("")}</select>`;
 }
+/* double progression: one rep range for every set */
+function rangeSel(p,k){
+  const cur=slotRange(p), mixed=!cur, [lo,hi]=mixed?[0,0]:repRange(cur), top=Math.max(30,hi);
+  const sel=(attr,val,label)=>`<select ${attr}="${k}" aria-label="${label}">${mixed?`<option value="" selected disabled>–</option>`:""}${Array.from({length:top},(_,i)=>i+1).map(n=>`<option${n===val?" selected":""}>${n}</option>`).join("")}</select>`;
+  const now=mixed?setReps(p,parseInt(p.sets)||3).join(" / "):"";
+  return `<div class="rrange">${sel("data-rlo",lo,"Lowest reps")}<span>to</span>${sel("data-rhi",hi,"Highest reps")}<span>reps</span></div>${mixed?`<div class="styletip">Your sets differ now (${esc(now)}). Choosing a range here applies it to every set.</div>`:""}`;
+}
 function waveTip(s,m,slot){
   const p=state.plan[s][m][slot], inc=parseFloat(p.prog)||0, txt=rx=>rx.sets+" × "+rx.reps;
   return esc([1,2,3].map(n=>"Wk "+n+": "+txt(waveRx(p,n,9))).join(" · ")+(inc?" · +"+fmtKg(inc)+" kg a week":" · choose a Weight jump")+". Deload only if needed: "+txt(deloadRx(p))+".");
@@ -3420,7 +3428,7 @@ function planHTML(){
             ${fld("Muscle",grpSel,"m5")}${fld("Exercise",exSel,"m7")}
             ${isPw?pwTableHTML(s,mm,sl.id,k)
             :`${fld("Sets",setsSel,"m4")}${fld("Method",methodSel,"m8")}
-            <div class="fld wide"><span class="fl">${isWave(p)?"Wave range":"Reps per set"}</span>${isWave(p)?waveSel(p,k):`<div class="srs">${repIns}</div>`}${p.ex?`<div class="guide">${esc(guideText(p))}</div>`:""}${waveIssue(p)?`<div class="wavewarn" role="alert">${esc(waveIssue(p))}</div>`:""}</div>
+            <div class="fld wide"><span class="fl">${isWave(p)?"Wave range":(method.id==="Double progression"?"Rep range":"Reps per set")}</span>${isWave(p)?waveSel(p,k):(method.id==="Double progression"?rangeSel(p,k):`<div class="srs">${repIns}</div>`)}${p.ex?`<div class="guide">${esc(guideText(p))}</div>`:""}${waveIssue(p)?`<div class="wavewarn" role="alert">${esc(waveIssue(p))}</div>`:""}</div>
             ${fld("Weight jump",progSel,"m4")}<div class="fld m8 styletip" ${isWave(p)?`data-wavetip="${k}"`:""}>${isWave(p)?waveTip(s,mm,sl.id):esc(method.tip)}</div>`}
           </div>
         </div>`;
@@ -3842,6 +3850,12 @@ function wireExtra(v){
     }
     save(); rerender();
     if(old!==x.style&&x.style!=="Straight sets") toast("Reps set to suit "+x.id+" — edit any box");
+  }));
+  v.querySelectorAll("[data-rlo],[data-rhi]").forEach(sel=>sel.addEventListener("change",()=>{
+    const isLo=sel.hasAttribute("data-rlo"), k=isLo?sel.dataset.rlo:sel.dataset.rhi, [s,mth,slot]=k.split("|"), p=state.plan[s][mth][slot], box=sel.closest(".rrange"), n=+sel.value;
+    let lo=parseInt(box.querySelector("[data-rlo]").value)||n, hi=parseInt(box.querySelector("[data-rhi]").value)||n;
+    if(lo>hi){ if(isLo) hi=lo; else lo=hi; }
+    setSlotRange(p,fmtR(lo,hi)); save(); rerender();
   }));
   v.querySelectorAll("[data-wrange]").forEach(sel=>sel.addEventListener("change",()=>{ const [s,mth,slot]=sel.dataset.wrange.split("|"); setSlotRange(state.plan[s][mth][slot],sel.value); save(); rerender(); }));
   v.querySelectorAll("[data-ledit]").forEach(b=>b.addEventListener("click",()=>{ const [k,i]=b.dataset.ledit.split("|"); exEditDlg(state.library[k][+i],k); }));
