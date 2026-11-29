@@ -2739,14 +2739,14 @@ function blockStats(plan,logs){
   return st;
 }
 function shortDate(iso){ return iso?new Date(iso+"T12:00:00").toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"}):"–"; }
-function progSummary(plan){ const c=s=>SLOTS.filter(sl=>plan[s]&&plan[s][1]&&plan[s][1][sl.id]&&(plan[s][1][sl.id].ex||MUSCLES.includes(plan[s][1][sl.id].grp))).length; return SESSIONS.filter(s=>s!=="E"||c(s)>0).map(s=>s+" "+c(s)).join(" · "); }
+function progSummary(plan){ const c=s=>SLOTS.filter(sl=>plan[s]&&plan[s][1]&&plan[s][1][sl.id]&&(plan[s][1][sl.id].ex||MUSCLES.includes(plan[s][1][sl.id].grp))).length; return SESSIONS.filter(s=>c(s)>0).map(s=>s+" "+c(s)).join(" · ")||"No exercises"; }
 function archiveBlock(){
   const st=blockStats(state.plan,state.logs); if(!st.sets) return false;
   state.blocks.push({id:state.block.id||uid(),name:state.block.name||"Untitled block",progId:state.block.progId||"",weeks:BW(),start:state.block.start,end:todayISO(),plan:clone(state.plan),logs:clone(state.logs),summary:st});
   return true;
 }
 function resetForNewBlock(){ state.logs={}; state.pos={m:1,w:1,s:"A"}; entry=null; rest=null; renderDock(); paintRest(); }
-function applyProgramme(pg){ state.plan=clone(pg.plan); migrate(); ensureLib(state.plan); }
+function applyProgramme(pg){ state.addedDays=[]; state.showE=false; state.plan=clone(pg.plan); migrate(); ensureLib(state.plan); }
 function saveProgramme(name,plan,markActive,weeks){
   const ex=state.programmes.find(x=>x.name.toLowerCase()===name.toLowerCase());
   const rec={id:ex?ex.id:uid(),name,saved:todayISO(),weeks:weeks||BW(),plan:clone(plan)};
@@ -3337,7 +3337,16 @@ function presetsHTML(){
 const planView=()=>["sessions","programmes","library"].includes(state.planView)?state.planView:"block";
 function planNav(){ return `<div class="fd-seg" role="tablist" aria-label="Plan sections" style="margin-top:10px">${[["block","Block"],["sessions","Sessions"],["programmes","Programmes"],["library","Library"]].map(([k,l])=>`<button data-pview="${k}" aria-pressed="${planView()===k}">${l}</button>`).join("")}</div>`; }
 /* open the session editor, from the top of the page */
-function showMyPlan(sess){ state.tab="plan"; state.planView="sessions"; if(sess) state.planOpen=sess; }
+/* the editor lists only days in use (plus ones just added); day letters never shift, because logged sets are stored against them */
+function usedDays(){ return SESSIONS.filter(s=>(state.addedDays||[]).includes(s)||[1,2,3].some(m=>SLOTS.some(sl=>slotShown(slotPlan(s,m,sl.id))))); }
+function editDays(){ const d=usedDays(); return d.length?d:["A"]; }
+function keepDay(s){ if(!(state.addedDays||[]).includes(s)) state.addedDays=(state.addedDays||[]).concat(s); }
+function nextDay(){ const used=editDays(), free=SESSIONS.filter(s=>!used.includes(s)), last=Math.max(...used.map(s=>SESSIONS.indexOf(s))); return free.find(s=>SESSIONS.indexOf(s)>last)||free[0]; }
+function showMyPlan(sess){
+  state.tab="plan"; state.planView="sessions"; if(!sess) return;
+  if(sess!=="A"&&!editDays().includes(sess)) keepDay(sess);
+  state.planOpen=editDays().includes(sess)?sess:editDays()[0];
+}
 function programmesHTML(){
   const b=state.block;
   const list=state.programmes.length
@@ -3424,7 +3433,7 @@ function removeSlot(s,m,id){
     if((r.sets||[]).some(okSet)){ if(!r.ex&&p.ex) r.ex=p.ex; } else delete r.ex; /* logged weeks keep the old name */
   }
   state.plan[s][m][id]=defaultSlot(SLOTS.find(sl=>sl.id===id).tier);
-  entry=null; renderDock(); save(); rerender(); toast("Exercise removed");
+  keepDay(s); entry=null; renderDock(); save(); rerender(); toast("Exercise removed");
 }
 function planHTML(){
   const vs=state.volSel||(state.volSel={m:1,w:1}); vs.m=Math.min(vs.m,MONTHS()); vs.w=Math.min(vs.w,wksIn(vs.m)||1);
@@ -3433,7 +3442,8 @@ function planHTML(){
   if(view==="library") return planNav()+libraryHTML();
   if(view==="block") return planNav()+currentBlockHTML()+Food.blockPlanHTML(state.block.start,BW());
   let out=planNav();
-  for(const s of visSessions()){
+  const days=editDays();
+  for(const s of days){
     const open=state.planOpen===s, mm=Math.min(state.planMonth[s]||1,MONTHS());
     let body="";
     if(open){
@@ -3467,6 +3477,7 @@ function planHTML(){
         <div class="mtabs">${Array.from({length:MONTHS()},(_,i)=>i+1).map(x=>`<button data-pmonth="${s}|${x}" aria-pressed="${x===mm}">Month ${x}</button>`).join("")}</div>
         ${rows||`<div class="hint">No exercises yet.</div>`}
         ${shown.length<SLOTS.length?`<button class="btn addslot" data-slotadd="${s}|${mm}">＋ Add ${shown.length?"another ":""}exercise</button>`:`<div class="hint">${SLOTS.length} exercises is the most for one session.</div>`}
+        ${!sessPlanned(s)&&days.length>1?`<button class="btn danger addslot" data-dayrm="${s}">Remove Session ${s}</button>`:""}
         ${mm===1&&MONTHS()>1?`<div class="copybtns"><button class="btn" data-copy="${s}">Copy Month 1 → ${MONTHS()>2?"Months 2 & 3":"Month 2"}</button></div>`:""}
       </div>`;
     }
@@ -3474,7 +3485,7 @@ function planHTML(){
     let toCheck=0; for(let mm2=1;mm2<=MONTHS();mm2++) for(const sl of SLOTS) if(waveIssue(slotPlan(s,mm2,sl.id))) toCheck++;
     out+=`<div class="acc"><button data-acc="${s}" aria-expanded="${open}"><span class="disp" style="font-size:16px">Session ${s}</span><span class="st num">${filled} exercise${filled===1?"":"s"}${toPick?" · "+toPick+" to pick":""}${toCheck?" · "+toCheck+" to check":""}</span></button>${body}</div>`;
   }
-  if(!visSessions().includes("E")) out+=`<button class="btn" id="addE" style="width:100%">＋ Add a 5th session (E)</button>`;
+  if(days.length<SESSIONS.length) out+=`<button class="btn addslot" id="addday">＋ Add another day</button>`;
   out+=`<button class="btn primary" id="saveprog" style="width:100%; margin-top:10px">Save plan as programme</button>`;
   const wm=weekMuscles(vs.m,vs.w);
   out+=`<div class="sect disp">Weekly sets by muscle</div>
@@ -3514,7 +3525,7 @@ function progHTML0(){
   for(const k in state.logs){ for(const slot in state.logs[k].rows){ const r=state.logs[k].rows[slot]; if(Array.isArray(r.sets)) for(const x of r.sets) if(okSet(x)) tonnage+=(parseFloat(x.w)||0)*x.r; } }
   let blocks="";
   for(let m=1;m<=MONTHS();m++){
-    const vs5=visSessions();
+    const vs5=trainSessions();
     let g=`<div class="wkgrid" style="grid-template-columns:34px repeat(${vs5.length},1fr)"><span></span>${vs5.map(s=>`<span class="hd">${s}</span>`).join("")}`;
     for(let w=1;w<=wksIn(m);w++){
       g+=`<span class="lbl num">W${w}</span>`;
@@ -3917,7 +3928,17 @@ function wireExtra(v){
   v.querySelectorAll("[data-pgren]").forEach(b=>b.addEventListener("click",()=>{ const pg=state.programmes.find(x=>x.id===b.dataset.pgren); nameDlg("Rename “"+pg.name+"”",pg.name,"Rename",pg.id,n=>{ if(n!==pg.name) renameProgramme(pg,n); }); }));
   v.querySelectorAll("[data-pgedit]").forEach(b=>b.addEventListener("click",()=>editFlow(state.programmes.find(x=>x.id===b.dataset.pgedit))));
   v.querySelectorAll("[data-prclone]").forEach(b=>b.addEventListener("click",()=>prRun(b.dataset.prclone,true)));
-  const addE=v.querySelector("#addE"); if(addE) addE.addEventListener("click",()=>{ state.showE=true; state.planOpen="E"; save(); render(); });
+  const addDay=v.querySelector("#addday"); if(addDay) addDay.addEventListener("click",()=>{
+    const first=editDays()[0], s=nextDay(); if(!s) return;
+    keepDay(first); keepDay(s); if(s==="E") state.showE=true; state.planOpen=s; save(); rerender();
+    const el=document.querySelector(`[data-acc="${s}"]`); if(el) el.scrollIntoView({block:"center"});
+  });
+  v.querySelectorAll("[data-dayrm]").forEach(b=>b.addEventListener("click",()=>{
+    const s=b.dataset.dayrm;
+    state.addedDays=(state.addedDays||[]).filter(x=>x!==s); if(s==="E") state.showE=false;
+    for(const m of [1,2,3]) for(const sl of SLOTS) state.plan[s][m][sl.id]=defaultSlot(sl.tier);
+    state.planOpen=editDays()[0]; save(); rerender(); toast("Session "+s+" removed");
+  }));
   v.querySelectorAll("[data-pgstart]").forEach(b=>b.addEventListener("click",()=>{ const sel=v.querySelector(`[data-pglen="${b.dataset.pgstart}"]`); startFlow(state.programmes.find(x=>x.id===b.dataset.pgstart),{weeks:sel?+sel.value:12}); }));
   v.querySelectorAll("[data-pgdel]").forEach(b=>b.addEventListener("click",()=>{ const pg=state.programmes.find(x=>x.id===b.dataset.pgdel); confirmDlg(`Delete the saved programme “${pg.name}”? Blocks already run from it stay in your history.`,"Delete",()=>{ state.programmes=state.programmes.filter(x=>x.id!==pg.id); if(state.block.progId===pg.id) state.block.progId=""; save(); render(); }); }));
   v.querySelectorAll("[data-mr]").forEach(b=>b.addEventListener("click",()=>{ state.mapRange=b.dataset.mr; save(); render(); }));
