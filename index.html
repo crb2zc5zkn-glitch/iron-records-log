@@ -318,6 +318,7 @@ nav button svg{width:22px; height:22px}
 .pgrow{display:flex; align-items:center; gap:8px; padding:10px 0; border-top:1px solid var(--line)}
 .pgrow:first-child{border-top:none; padding-top:0}
 .pginfo{flex:1; min-width:0}
+.pghead{display:flex; align-items:flex-start; gap:8px} .pghead .pgname{flex:1; min-width:0; overflow-wrap:anywhere} .pgren{flex:none; font-size:13px; font-weight:700; color:var(--accent); padding:2px 0 6px 10px}
 .pgname{font-weight:700; font-size:15px}
 .pgmeta{font-size:12px; color:var(--muted); margin-top:2px}
 .hist{border-top:1px solid var(--line); padding:10px 0}
@@ -2753,14 +2754,25 @@ function saveProgramme(name,plan,markActive,weeks){
   save(); toast((ex?"Updated “":"Saved “")+name+"”");
   return ex||rec;
 }
+/* programme names: saving under a used name overwrites that programme, so copies and renames need a free one */
+const nameTaken=(n,id)=>state.programmes.some(x=>x.id!==id&&x.name.toLowerCase()===n.toLowerCase());
+function copyName(base){ let n=base+" (copy)"; for(let i=2;nameTaken(n);i++) n=base+" (copy "+i+")"; return n; }
+function nameDlg(msg,value,okLabel,selfId,cb){
+  promptDlg(msg,value,okLabel,n=>{ if(nameTaken(n,selfId)) nameDlg("“"+n+"” is already used. Choose another name.",n,okLabel,selfId,cb); else cb(n); });
+}
+function renameProgramme(pg,n){
+  if(state.block.progId===pg.id&&state.block.name===pg.name) state.block.name=n;
+  pg.name=n; pg.edited=Date.now(); save(); toast("Renamed to “"+n+"”"); render();
+}
 /* opt: {weeks: target length, clone: keep an editable copy under Saved programmes and open Plan} */
 function startFlow(pg,opt){
   opt=opt||{};
+  if(opt.clone&&!opt.name){ nameDlg("Name your copy of “"+pg.name+"”",copyName(pg.name),"Next","",n=>startFlow(pg,Object.assign({},opt,{name:n}))); return; }
   const weeks=Math.min(12,Math.max(1,parseInt(opt.weeks||pg.weeks)||12)), st=blockStats(state.plan,state.logs);
-  const use=()=>opt.clone?saveProgramme(pg.name+" (copy)",pg.plan,false,weeks):pg;
+  const use=()=>opt.clone?saveProgramme(opt.name,pg.plan,false,weeks):pg;
   const done=()=>{ clampPos(); if(opt.clone) showMyPlan("A"); else state.tab="train"; setTimeout(()=>window.scrollTo(0,0),0); };
   const sub1=st.sets?`Saves “${state.block.name}” (${st.sets} sets logged) to Programme history. Logs start empty.`:"Logs start empty.";
-  choiceDlg(`${opt.clone?"Clone":"Start"} “${pg.name}” · ${weeks} weeks`+(opt.clone?". A copy is saved under Saved programmes so you can edit it.":"."),[
+  choiceDlg(`${opt.clone?"Clone":"Start"} “${pg.name}” · ${weeks} weeks`+(opt.clone?". It’s saved as “"+opt.name+"” under Saved programmes so you can edit it.":"."),[
     {label:"Start a new block",sub:sub1,primary:true,fn:()=>{ archiveBlock(); const g=use(); applyProgramme(g); state.block={id:uid(),name:opt.clone?g.name:pg.name,progId:g.id,start:todayISO(),weeks,orm:Object.assign({},state.block.orm)}; resetForNewBlock(); done(); save(); toast((opt.clone?"Cloned “":"Started “")+pg.name+"”"); render(); }},
     {label:"Swap the plan only",sub:"Stay in this block and keep every logged set. Only the exercises change.",fn:()=>{ const g=use(); applyProgramme(g); state.block.progId=g.id; state.block.weeks=weeks; done(); save(); toast("Plan replaced"); render(); }}
   ]);
@@ -2885,7 +2897,7 @@ function mergeDocs(L,R){
   if(docEmpty(R)) return cp(L);
   const out={}, lNew=(L.sm.cfg||0)>=(R.sm.cfg||0), base=lNew?L:R, sm={cfg:Math.max(L.sm.cfg||0,R.sm.cfg||0),logs:{}};
   out.blocks=unionById(cp(L.blocks),cp(R.blocks));
-  out.programmes=unionById(cp(L.programmes),cp(R.programmes),(x,y)=>(x.saved>=y.saved?x:y));
+  out.programmes=unionById(cp(L.programmes),cp(R.programmes),(x,y)=>(x.saved!==y.saved?(x.saved>y.saved?x:y):((x.edited||0)>=(y.edited||0)?x:y)));
   out.food=Food.merge(L.food,R.food,L.sm,R.sm);
   out.library=cp(base.library); out.exMeta=cp(base.exMeta||{}); out.hiddenPresets=cp(base.hiddenPresets||[]); out.name=base.name||L.name||R.name||"";
   if(L.block.id===R.block.id){
@@ -3328,7 +3340,7 @@ function showMyPlan(sess){ state.tab="plan"; state.planView="sessions"; if(sess)
 function programmesHTML(){
   const b=state.block;
   const list=state.programmes.length
-    ? state.programmes.slice().sort((x,y)=>y.saved<x.saved?-1:1).map(pg=>`<div class="pgrow"><div class="pginfo"><div class="pgname">${esc(pg.name)}${pg.id===b.progId?' <span class="chip part">active</span>':""}</div><div class="pgmeta num">${esc(progSummary(pg.plan))} · saved ${esc(shortDate(pg.saved))}</div></div><select class="lensel" data-pglen="${pg.id}" aria-label="Length of ${esc(pg.name)}">${lenOpts(pg.id===b.progId?BW():pg.weeks||12)}</select><button class="btn" data-viewpg="${pg.id}">View</button><button class="btn" data-pgedit="${pg.id}">Edit</button><button class="btn" data-pgstart="${pg.id}">Start</button><button class="btn danger" data-pgdel="${pg.id}" aria-label="Delete ${esc(pg.name)}">✕</button></div>`).join("")
+    ? state.programmes.slice().sort((x,y)=>y.saved<x.saved?-1:1).map(pg=>`<div class="pgrow"><div class="pginfo"><div class="pghead"><div class="pgname">${esc(pg.name)}${pg.id===b.progId?' <span class="chip part">active</span>':""}</div><button class="pgren" data-pgren="${pg.id}" aria-label="Rename ${esc(pg.name)}">Rename</button></div><div class="pgmeta num">${esc(progSummary(pg.plan))} · saved ${esc(shortDate(pg.saved))}</div></div><select class="lensel" data-pglen="${pg.id}" aria-label="Length of ${esc(pg.name)}">${lenOpts(pg.id===b.progId?BW():pg.weeks||12)}</select><button class="btn" data-viewpg="${pg.id}">View</button><button class="btn" data-pgedit="${pg.id}">Edit</button><button class="btn" data-pgstart="${pg.id}">Start</button><button class="btn danger" data-pgdel="${pg.id}" aria-label="Delete ${esc(pg.name)}">✕</button></div>`).join("")
     : `<div class="hint">Nothing saved yet.</div>`;
   return `<div class="sect disp">Saved programmes</div>
   <div class="card">${list}</div>
@@ -3873,6 +3885,7 @@ function wireExtra(v){
   v.querySelectorAll("[data-prhide]").forEach(b=>b.addEventListener("click",()=>{ const P=presetById(b.dataset.prhide); confirmDlg(`Remove “${P.name}” from the preset list? Blocks already run from it, and any copies in Saved programmes, are not affected. You can bring it back with “Restore removed presets”.`,"Remove",()=>{ if(!state.hiddenPresets.includes(P.id)) state.hiddenPresets.push(P.id); save(); render(); }); }));
   const prr=v.querySelector("#prrestore"); if(prr) prr.addEventListener("click",()=>{ state.hiddenPresets=[]; save(); render(); toast("Presets restored"); });
   v.querySelectorAll("[data-predit]").forEach(b=>b.addEventListener("click",()=>{ const id=b.dataset.predit, P=presetById(id), sel=v.querySelector(`[data-prlen="${id}"]`); editFlow({id:"preset:"+P.id,name:P.name,plan:buildPreset(P),weeks:P.weeks},{weeks:sel?+sel.value:12}); }));
+  v.querySelectorAll("[data-pgren]").forEach(b=>b.addEventListener("click",()=>{ const pg=state.programmes.find(x=>x.id===b.dataset.pgren); nameDlg("Rename “"+pg.name+"”",pg.name,"Rename",pg.id,n=>{ if(n!==pg.name) renameProgramme(pg,n); }); }));
   v.querySelectorAll("[data-pgedit]").forEach(b=>b.addEventListener("click",()=>editFlow(state.programmes.find(x=>x.id===b.dataset.pgedit))));
   v.querySelectorAll("[data-prclone]").forEach(b=>b.addEventListener("click",()=>prRun(b.dataset.prclone,true)));
   const addE=v.querySelector("#addE"); if(addE) addE.addEventListener("click",()=>{ state.showE=true; state.planOpen="E"; save(); render(); });
