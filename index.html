@@ -213,7 +213,7 @@ body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-in
 .mtabs button{font-size:13px; font-weight:600; color:var(--muted); padding:5px 12px; border:1px solid var(--line); border-radius:99px; background:var(--card2)}
 .mtabs button[aria-pressed="true"]{background:var(--ink); color:var(--bg); border-color:var(--ink)}
 .planslot{padding:12px 0 14px; border-top:1px solid var(--line)}
-.slothead{display:flex; margin-bottom:8px} .slothead .slotrm{margin-left:auto; font:600 13px Inter,-apple-system,sans-serif; text-transform:none; letter-spacing:0; color:var(--muted); padding:2px 0 4px 14px}
+.slothead{display:flex; align-items:center; margin-bottom:8px} .slothead .rolesel{margin-left:10px; width:auto; min-height:36px; padding:4px 8px; font:700 16px Inter,-apple-system,sans-serif; text-transform:none; letter-spacing:0; color:inherit} .slothead .slotrm{margin-left:auto; font:600 13px Inter,-apple-system,sans-serif; text-transform:none; letter-spacing:0; color:var(--muted); padding:2px 0 4px 14px}
 .addslot{width:100%; min-height:44px; margin-top:4px}
 .fields{display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:10px}
 .fld.m5{grid-column:span 5} .fld.m7{grid-column:span 7} .fld.m8{grid-column:span 8} .fld.m4{grid-column:span 4}
@@ -651,6 +651,40 @@ function guideText(p){
 }
 const GUARDRAILS = ["Compare like with like: more load or reps only counts at the same technique and similar effort.","Rest-pause: cap it at 1–2 exercises per session, on stable machines — never heavy RDLs or free squats.","Judge trends, not workouts: keep a method 6–8 weeks and at least 3–4 exposures before changing it.","Stop a set when form changes, the target muscle stops limiting the set, or pain appears."];
 function LIBKEYS(){ return Object.keys(state.library); }
+/* compounds are grouped by movement pattern; isolations and smaller muscles stay under their muscle.
+   The library is still stored by muscle, so muscle diagrams and weekly sets by muscle are unaffected. */
+const PATTERNS=["Squat","Hinge","Horizontal Push","Vertical Push","Horizontal Pull","Vertical Pull","Carry"];
+const PATTERN_MUSCLE={"Squat":"Quads","Hinge":"Hams","Horizontal Push":"Chest","Vertical Push":"Front Delt","Horizontal Pull":"Upper Back","Vertical Pull":"Lats","Carry":"Forearms"};
+const GROUPS=()=>PATTERNS.concat(MUSCLES,["Other"]);
+const OWN_GRP=["Side Delt","Rear Delt","Biceps","Forearms","Adductors","Calves","Abs"];
+function autoGroup(ex,muscle){
+  const n=String(ex||"").toLowerCase(), has=r=>r.test(n), own=muscle||"Other";
+  if(has(/carry|sled/)) return "Carry";
+  if(!has(/curl|nordic/)&&has(/deadlift|romanian|\brdl\b|good morning|hip thrust|glute bridge|pull.?through|swing|hinge|hyperextension|back extension|reverse hyper/)) return "Hinge";
+  if(effortIso(ex,muscle)||OWN_GRP.includes(muscle)) return own;
+  if(muscle==="Quads"||has(/squat|lunge|leg press|step.?up/)) return "Squat";
+  if(muscle==="Chest") return has(/\bdips?\b/)?"Vertical Push":"Horizontal Push";
+  if(muscle==="Triceps") return has(/\bdips?\b/)?"Vertical Push":(has(/close.?grip.*(press|bench)/)?"Horizontal Push":own);
+  if(muscle==="Front Delt") return has(/press/)?"Vertical Push":own;
+  if(muscle==="Lats"||muscle==="Upper Back") return has(/\brow\b/)?"Horizontal Pull":(muscle==="Lats"||has(/pull.?down|pull.?up|chin/)?"Vertical Pull":own);
+  return own;
+}
+function groupOf(ex,muscle){ const m=findGroup(ex)||muscle||"", g=exMeta(ex).group; return GROUPS().includes(g)?g:autoGroup(ex,m); }
+/* every library exercise under its group, groups in a fixed order */
+function libByGroup(){
+  const by={};
+  for(const m of LIBKEYS()) state.library[m].forEach((e,i)=>{ const g=groupOf(e,m); (by[g]=by[g]||[]).push({e,m,i}); });
+  return GROUPS().filter(g=>by[g]).map(g=>[g,by[g].sort((a,b)=>a.e.localeCompare(b.e))]);
+}
+/* the group a plan slot is set to: its exercise's group, or the one picked while it is still empty */
+const slotGroup=p=>p.ex?groupOf(p.ex,p.grp):(p.pick||p.grp||"");
+/* role is the exercise's place in the session. It is a label only: reps, effort and rest do not follow it */
+const ROLES={M:"Main",S:"Supplementary",A:"Accessory"}, ROLE_CLS={M:"PRIM",S:"HT",A:"SUPP"};
+function autoRole(p){ if(p.ex&&!PATTERNS.includes(groupOf(p.ex,p.grp))) return "A"; return p.tier==="PRIM"?"M":(p.tier==="SUPP"?"A":"S"); }
+const roleOf=p=>ROLES[p.role]?p.role:autoRole(p);
+function stampRoles(plan){ for(const s in plan||{}) for(const m in plan[s]) for(const id in plan[s][m]){ const p=plan[s][m][id]; if(p&&p.ex&&!ROLES[p.role]) p.role=autoRole(p); } }
+/* picking an exercise sets its role, unless you have chosen one for this slot */
+function refreshRole(p){ if(!p.roleBy){ delete p.role; if(p.ex) p.role=autoRole(p); } }
 function findGroup(ex){ for(const g of LIBKEYS()) if(state.library[g].includes(ex)) return g; return ""; }
 function normName(x){ return String(x).toLowerCase().replace(/[^a-z0-9]/g,""); }
 function uid(){ return Math.random().toString(36).slice(2,9); }
@@ -663,6 +697,7 @@ const PRESETS = [
 "name": "Building the Monolith – Wave",
 "weeks": 6,
 "note": "Your 3-day Liftosaur Monolith without the lighter build-up sets. Main lifts use wave loading instead of percentages. Chin-ups (as underhand pulldowns, 100) and dips (150) are total-rep targets: take as many sets as you need. The volume day keeps 1 × 20 squats, 10 × 5 close-grip presses and 5 × 5 pull-ups at fixed reps. Deload only when needed.",
+"roles": ["MMSSA","MMSA","MMSAA"],
 "days": [
 [
 "Squat and close-grip press",
@@ -1694,7 +1729,6 @@ const SLOTS = [
  {id:"h0",tier:"HT"},{id:"h1",tier:"HT"},{id:"h2",tier:"HT"},
  {id:"s0",tier:"SUPP"},{id:"s1",tier:"SUPP"}
 ];
-const TIER_NAME = {PRIM:"Strength",HT:"Hypertrophy",SUPP:"Isolation"};
 /* a slot's Type sets its default rep range; "wave" types follow a weekly sets/RPE wave */
 const TIER_DEF = {
   PRIM:{reps:"6-8",  prog:2, wave:true},
@@ -2359,6 +2393,7 @@ function migrate(){
   }
   normPlan(state.plan); for(const pg of state.programmes) normPlan(pg.plan);
   renameExercises();
+  stampRoles(state.plan); for(const pg of state.programmes) stampRoles(pg.plan); for(const b of state.blocks) stampRoles(b.plan);
   // logs used to store one weight per exercise plus a rep count per set; they now hold weight, reps and RPE per set
   for(const k in state.logs){
     const parts=k.split("-"); if(parts.length!==3) continue;
@@ -2490,7 +2525,7 @@ function overviewHTML(plan,names){
     const rows=SLOTS.map(sl=>{
       const p=plan[s]&&plan[s][1]&&plan[s][1][sl.id]; if(!p||!(p.ex||MUSCLES.includes(p.grp))) return "";
       const rx=rxFor(s,1,1,sl.id,plan), main=exMain(p.ex,p.grp);
-      return `<li class="ovrow">${thumbBtn(p.ex,p.grp)}<div class="ovtxt"><b>${esc(p.ex||"Choose a "+main.toLowerCase()+" exercise")}</b><span>${esc(main)}</span></div><div class="ovsets num">${rx.total?rx.total+" reps":rx.sets+" × "+esc(rx.reps)}</div></li>`;
+      return `<li class="ovrow">${thumbBtn(p.ex,p.grp)}<div class="ovtxt"><b>${esc(p.ex||"Choose a "+slotGroup(p).toLowerCase()+" exercise")}</b><span>${esc(ROLES[roleOf(p)]+" · "+(slotGroup(p)||main))}</span></div><div class="ovsets num">${rx.total?rx.total+" reps":rx.sets+" × "+esc(rx.reps)}</div></li>`;
     }).join("");
     return rows?`<section class="ovday"><h4 class="disp">${s}${names&&names[i]?" · "+esc(names[i]):""}</h4><ul>${rows}</ul></section>`:"";
   }).join("");
@@ -2889,7 +2924,7 @@ function editFlow(pg,opt){
 function switchFlow(slot){
   const {m,w,s}=state.pos, old=exAt(s,m,w,slot), p=slotPlan(s,m,slot);
   const d=dlgOpen(`<p class="dmsg">Switch <b>${esc(old)}</b> to:</p>
-    <select id="sw-sel" class="dinput">${libOptions("","")}</select>
+    <select id="sw-sel" class="dinput">${libOptions("","",old?groupOf(old,p.grp):"")}</select>
     <input id="sw-new" class="dinput" placeholder="…or type a new exercise" style="margin-top:8px">
     <div class="dcol" style="margin-top:12px">
       <button class="btn primary" id="sw-blk">Switch for the rest of the block<span class="sub">This week and every later week. Past weeks keep ${esc(old)}.</span></button>
@@ -2904,7 +2939,7 @@ function switchFlow(slot){
   $("#sw-one").onclick=()=>{ const nw=pick(); if(!nw) return; rowLog(m,w,s,slot,true).ex=nw; finish(nw); };
   $("#sw-blk").onclick=()=>{ const nw=pick(); if(!nw) return;
     for(let ww=1;ww<w;ww++){ const rl=rowLog(m,ww,s,slot,false); if(rl&&!rl.ex&&(rl.sets||[]).some(x=>okSet(x))) rl.ex=slotPlan(s,m,slot).ex; }
-    const oldPlanEx=p.ex; for(let mm=m;mm<=MONTHS();mm++){ const q=slotPlan(s,mm,slot); if(mm===m||q.ex===oldPlanEx){ const changed=q.ex!==nw; q.ex=nw; q.grp=findGroup(nw)||q.grp; if(changed) applyExercise(q); } }
+    const oldPlanEx=p.ex; for(let mm=m;mm<=MONTHS();mm++){ const q=slotPlan(s,mm,slot); if(mm===m||q.ex===oldPlanEx){ const changed=q.ex!==nw; q.ex=nw; q.grp=findGroup(nw)||q.grp; if(changed){ applyExercise(q); refreshRole(q); } } }
     const rl=rowLog(m,w,s,slot,false); if(rl) delete rl.ex;
     finish(nw); };
 }
@@ -3195,7 +3230,7 @@ function trainHTML(){
       <div class="exhead">
         ${thumbBtn(p.ex,p.grp)}
         <div class="exinfo">
-          <div class="tier ${p.tier} disp"><span class="plate"></span>${TIER_NAME[p.tier]}${p.grp?" · "+esc(p.grp):""}</div>
+          <div class="tier ${ROLE_CLS[roleOf(p)]} disp"><span class="plate"></span>${ROLES[roleOf(p)]}${p.grp?" · "+esc(groupOf(p.ex,p.grp)):""}</div>
           <div class="exname">${esc(p.ex)}</div>
           <div class="rx num">${rx.total?rx.total+" total reps · aim for "+rx.sets+" sets or fewer":rx.sets+" × "+esc(rx.reps)+" reps"}${rx.showRpe?" · RPE <b>"+rx.rpe+"</b>":""}${rx.pct?" · % of 1RM":""}</div>
         </div>
@@ -3405,6 +3440,9 @@ function slotFromLine(line,P){
 function buildPreset(P){
   const plan=blankPlan();
   P.days.forEach((day,di)=>day[1].forEach((line,i)=>{ for(const m of [1,2,3]) plan[SESSIONS[di]][m][SLOTS[i].id]=slotFromLine(line,P); }));
+  /* a preset can name its roles, one letter per exercise per day */
+  (P.roles||[]).forEach((r,di)=>[...r].forEach((x,i)=>{ for(const m of [1,2,3]){ const q=plan[SESSIONS[di]][m][SLOTS[i].id]; if(q.ex&&ROLES[x]) q.role=x; } }));
+  stampRoles(plan);
   return plan;
 }
 /* make sure every exercise a plan uses exists in the exercise library (adds only what is missing) */
@@ -3557,8 +3595,9 @@ function planHTML(){
       shown.forEach((sl,i)=>{
         const p=slotPlan(s,mm,sl.id), k=s+"|"+mm+"|"+sl.id, d=TIER_DEF[p.tier];
         const fld=(label,ctl,cls)=>`<label class="fld${cls?" "+cls:""}"><span class="fl">${label}</span>${ctl}</label>`;
-        const grpSel=`<select data-grp="${k}"><option value="">Any muscle</option>${LIBKEYS().map(g=>`<option value="${esc(g)}" ${g===p.grp?"selected":""}>${esc(g)}</option>`).join("")}</select>`;
-        const exSel=`<select data-ex="${k}">${libOptions(p.ex,p.grp)}</select>`;
+        const grpSel=`<select data-pick="${k}">${groupOptions(slotGroup(p),"Any group")}</select>`;
+        const exSel=`<select data-ex="${k}">${libOptions(p.ex,slotGroup(p))}</select>`;
+        const roleSel=`<select class="rolesel" data-role="${k}" aria-label="Role of exercise ${i+1}">${Object.keys(ROLES).map(r=>`<option value="${r}" ${r===roleOf(p)?"selected":""}>${ROLES[r]}</option>`).join("")}</select>`;
         const setOpts=[["","Auto"]].concat([1,2,3,4,5,6,7,8,9,10,11,12].map(n=>[String(n),String(n)]));
         const setsSel=`<select data-ssets="${k}" aria-label="Number of sets">${setOpts.map(([v,l])=>`<option value="${v}" ${String(p.sets||"")===v?"selected":""}>${l}</option>`).join("")}</select>`;
         const nSets=parseInt(p.sets)||3, srs=setReps(p,nSets);
@@ -3568,9 +3607,9 @@ function planHTML(){
         const progSel=`<select data-prog="${k}">${[[0,"None"],[1,"+1 kg"],[1.25,"+1.25 kg"],[2,"+2 kg"],[2.5,"+2.5 kg"],[5,"+5 kg"]].map(([v,l])=>`<option value="${v}" ${+(p.prog||0)===v?"selected":""}>${l}</option>`).join("")}</select>`;
         const isPw=!!(p.pw&&p.pw.length);
         rows+=`<div class="planslot">
-          <div class="slothead tier ${p.tier} disp"><span class="plate"></span>Exercise ${i+1}<button class="slotrm" data-slotrm="${k}" aria-label="Remove exercise ${i+1}">Remove</button></div>
+          <div class="slothead tier ${ROLE_CLS[roleOf(p)]} disp"><span class="plate"></span>Exercise ${i+1}${roleSel}<button class="slotrm" data-slotrm="${k}" aria-label="Remove exercise ${i+1}">Remove</button></div>
           <div class="fields">
-            ${fld("Muscle",grpSel,"m5")}${fld("Exercise",exSel,"m7")}
+            ${fld("Group",grpSel,"wide")}${fld("Exercise",exSel,"wide")}
             ${isPw?pwTableHTML(s,mm,sl.id,k)
             :`${fld(isReps(p)?"Set limit":"Sets",setsSel,"m4")}${fld("Method",methodSel,"m8")}
             <div class="fld wide"><span class="fl">${isWave(p)?"Wave range":(isReps(p)?"Total reps":(method.id==="Double progression"?"Rep range":"Reps per set"))}</span>${isWave(p)?waveSel(p,k):(isReps(p)?totalSel(p,k):(method.id==="Double progression"?rangeSel(p,k):`<div class="srs">${repIns}</div>`))}${p.ex?`<div class="guide">${esc(isReps(p)?"Target RPE "+rpeFor(p.ex,p.tier,p.grp):guideText(p))}</div>`:""}${waveIssue(p)?`<div class="wavewarn" role="alert">${esc(waveIssue(p))}</div>`:""}</div>
@@ -3607,17 +3646,23 @@ function planHTML(){
   </div>`;
   return out;
 }
-function libOptions(sel,grp){
-  let o=`<option value="">— exercise —</option>`;
-  if(grp && state.library[grp]){
-    if(sel && !state.library[grp].includes(sel)) o+=`<option selected value="${esc(sel)}">${esc(sel)}</option>`;
-    o+=state.library[grp].map(e=>`<option ${e===sel?"selected":""} value="${esc(e)}">${esc(e)}</option>`).join("");
-  }else{
-    for(const c of LIBKEYS()){
-      o+=`<optgroup label="${esc(c)}">`+state.library[c].map(e=>`<option ${e===sel?"selected":""} value="${esc(e)}">${esc(e)}</option>`).join("")+`</optgroup>`;
-    }
+function groupOptions(sel,blank){
+  const o=(g)=>`<option value="${esc(g)}" ${g===sel?"selected":""}>${esc(g)}</option>`;
+  const used=libByGroup().map(x=>x[0]); if(sel&&!used.includes(sel)) used.push(sel);
+  const pats=PATTERNS.filter(g=>blank==null||used.includes(g)), rest=used.filter(g=>!PATTERNS.includes(g));
+  return (blank!=null?`<option value="">${blank}</option>`:"")+`<optgroup label="Movements">${pats.map(o).join("")}</optgroup><optgroup label="Muscles">${rest.map(o).join("")}</optgroup>`;
+}
+/* exercises in one group, or all of them under group headings (with "first" at the top) */
+function libOptions(sel,grp,first){
+  const opt=x=>`<option ${x.e===sel?"selected":""} value="${esc(x.e)}">${esc(x.e)}</option>`;
+  let all=libByGroup(), o=`<option value="">— exercise —</option>`;
+  if(grp){
+    const list=(all.find(x=>x[0]===grp)||[grp,[]])[1];
+    if(sel && !list.some(x=>x.e===sel)) o+=opt({e:sel});
+    return o+list.map(opt).join("");
   }
-  return o;
+  if(first) all=all.filter(x=>x[0]===first).concat(all.filter(x=>x[0]!==first));
+  return o+all.map(([g,list])=>`<optgroup label="${esc(g)}">${list.map(opt).join("")}</optgroup>`).join("");
 }
 
 /* ================= PROGRESS ================= */
@@ -3787,17 +3832,22 @@ function libraryHTML(){
 function libHTML(){
   const open=state.libOpen||{};
   const det=(key,title,count,body)=>`<details class="lacc" data-lk="${esc(key)}"${open[key]?" open":""}><summary><span>${title}</span><span class="count num">${count}</span></summary><div class="lbody">${body}</div></details>`;
-  const keys=LIBKEYS(), total=keys.reduce((a,k)=>a+state.library[k].length,0);
-  const ex=keys.map(k=>det("m:"+k,esc(k),state.library[k].length,
-    state.library[k].map((e,i)=>`<div class="lex"><button class="exname-btn" data-exinfo="${esc(e)}" data-grp="${esc(k)}">${esc(e)}<small>${esc(exSummary(e,k))}</small></button><button class="ledit" data-ledit="${esc(k)}|${i}" aria-label="Edit type and rep range for ${esc(e)}">Edit</button><button data-lrm="${esc(k)}|${i}" aria-label="Remove ${esc(e)}">✕</button></div>`).join("")+
-    `<div class="formline"><input data-ladd-in="${esc(k)}" placeholder="Add ${esc(k.toLowerCase())} exercise" style="flex:1;min-width:140px"><button class="btn" data-ladd="${esc(k)}">Add</button></div>`)).join("");
-  return `<div class="sect disp" style="margin-top:6px">Exercise library <span class="num">· ${total}</span></div>${ex}`;
+  const groups=libByGroup(), total=groups.reduce((a,x)=>a+x[1].length,0);
+  const ex=groups.map(([g,list])=>det("g:"+g,esc(g),list.length,
+    list.map(({e,m,i})=>`<div class="lex"><button class="exname-btn" data-exinfo="${esc(e)}" data-grp="${esc(m)}">${esc(e)}<small>${esc((PATTERNS.includes(g)?m+" · ":"")+exSummary(e,m))}</small></button><button class="ledit" data-ledit="${esc(m)}|${i}" aria-label="Edit group, type and rep range for ${esc(e)}">Edit</button><button data-lrm="${esc(m)}|${i}" aria-label="Remove ${esc(e)}">✕</button></div>`).join(""))).join("");
+  return `<div class="sect disp" style="margin-top:6px">Exercise library <span class="num">· ${total}</span></div>${ex}
+  <div class="card"><div class="disp" style="font-size:15px">Add an exercise</div>
+    <input id="ladd-name" class="dinput" placeholder="Exercise name" style="margin-top:10px">
+    <label class="fld" style="margin-top:10px"><span class="fl">Main muscle</span><select id="ladd-muscle"><option value="">— muscle —</option>${MUSCLES.map(m=>`<option>${m}</option>`).join("")}</select></label>
+    <button class="btn" id="ladd-btn" style="width:100%; min-height:44px; margin-top:10px">Add</button>
+    <div class="hint">Its group is worked out from the name and muscle. Use Edit to change it.</div></div>`;
 }
 /* change an exercise's type or the range filled in when it is picked */
-function exSummary(ex,grp){ const t=typeOf(ex,grp), r=rangeOf(ex,grp), m=exMeta(ex); return TYPES[t].name+(r?" · "+r+" reps":"")+(m.type||m.range?" · edited":""); }
+function exSummary(ex,grp){ const t=typeOf(ex,grp), r=rangeOf(ex,grp), m=exMeta(ex); return TYPES[t].name+(r?" · "+r+" reps":"")+(m.type||m.range||m.group?" · edited":""); }
 function exEditDlg(ex,grp){
-  const auto=autoType(ex,grp), key=normName(ex);
+  const auto=autoType(ex,grp), key=normName(ex), picked=exMeta(ex).group||"";
   const d=dlgOpen(`<p class="dmsg"><b>${esc(ex)}</b></p>
+    <label class="fld" style="margin-bottom:10px"><span class="fl">Group</span><select id="ex-group"><option value="">Automatic</option>${groupOptions(picked,null)}</select></label>
     <label class="fld"><span class="fl">Type</span><select id="ex-type">${Object.keys(TYPES).map(t=>`<option value="${t}"${t===typeOf(ex,grp)?" selected":""}>${esc(TYPES[t].name)}</option>`).join("")}</select></label>
     <label class="fld" style="margin-top:10px"><span class="fl">Your rep range</span><select id="ex-range"></select></label>
     <div class="hint" id="ex-note"></div>
@@ -3812,9 +3862,9 @@ function exEditDlg(ex,grp){
   fill(rangeOf(ex,grp));
   type.onchange=()=>fill("");
   $("#dlg-no").onclick=()=>d.close();
-  const done=(meta,msg)=>{ if(meta.type||meta.range) state.exMeta[key]=meta; else delete state.exMeta[key]; d.close(); save(); render(); toast(msg); };
-  $("#ex-reset").onclick=()=>done({},"Back to the suggested type and range");
-  $("#dlg-yes").onclick=()=>{ const meta={}; if(type.value!==auto) meta.type=type.value; if(range.value&&range.value!==TYPES[type.value].start) meta.range=range.value; done(meta,"Saved"); };
+  const done=(meta,msg)=>{ if(meta.type||meta.range||meta.group) state.exMeta[key]=meta; else delete state.exMeta[key]; d.close(); save(); render(); toast(msg); };
+  $("#ex-reset").onclick=()=>done({},"Back to the suggested group, type and range");
+  $("#dlg-yes").onclick=()=>{ const meta={}; if($("#ex-group").value) meta.group=$("#ex-group").value; if(type.value!==auto) meta.type=type.value; if(range.value&&range.value!==TYPES[type.value].start) meta.range=range.value; done(meta,"Saved"); };
 }
 function methodsHTML(){
   const guideRows=Object.values(TYPES).filter(t=>t.guide).map(t=>`<tr><td>${t.name}</td><td>${t.guide}</td><td>${t.start}</td></tr>`).join("");
@@ -4055,9 +4105,16 @@ function wireExtra(v){
   v.querySelectorAll("details[data-pov]").forEach(d=>d.addEventListener("toggle",()=>{ const box=d.querySelector(".povbody"); if(!d.open||box.innerHTML) return; const P=presetById(d.dataset.pov); box.innerHTML=overviewHTML(buildPreset(P),P.days.map(x=>x[0])); }));
   v.querySelectorAll("details[data-lk]").forEach(d=>d.addEventListener("toggle",()=>{ state.libOpen[d.dataset.lk]=d.open; save(); }));
   v.querySelectorAll("[data-lrm]").forEach(b=>b.addEventListener("click",()=>{ const [k,i]=b.dataset.lrm.split("|"), name=state.library[k][+i]; confirmDlg(`Remove “${name}” from the library? Plans already using it keep their copy.`,"Remove",()=>{ state.library[k].splice(+i,1); save(); render(); }); }));
-  const addEx=k=>{ const inp=v.querySelector(`[data-ladd-in="${CSS.escape(k)}"]`), val=inp.value.trim(); if(!val) return; if(!state.library[k].some(x=>normName(x)===normName(val))) state.library[k].push(val); state.libOpen["m:"+k]=true; save(); render(); toast("Added to "+k); };
-  v.querySelectorAll("[data-ladd]").forEach(b=>b.addEventListener("click",()=>addEx(b.dataset.ladd)));
-  v.querySelectorAll("[data-ladd-in]").forEach(inp=>inp.addEventListener("keydown",e=>{ if(e.key==="Enter") addEx(inp.dataset.laddIn); }));
+  const addEx=()=>{
+    const name=v.querySelector("#ladd-name").value.trim(), muscle=v.querySelector("#ladd-muscle").value;
+    if(!name){ toast("Type the exercise name"); return; }
+    const has=Object.values(state.library).flat().find(x=>normName(x)===normName(name));
+    if(has){ toast("Already in "+groupOf(has,"")); return; }
+    if(!muscle){ toast("Choose its main muscle"); return; }
+    (state.library[muscle]=state.library[muscle]||[]).push(name); state.library[muscle].sort();
+    const g=groupOf(name,muscle); state.libOpen["g:"+g]=true; save(); render(); toast("Added to "+g);
+  };
+  const la=v.querySelector("#ladd-btn"); if(la){ la.addEventListener("click",addEx); v.querySelector("#ladd-name").addEventListener("keydown",e=>{ if(e.key==="Enter") addEx(); }); }
 }
 function wire(){
   const v=$("#view");
@@ -4133,13 +4190,16 @@ function wire(){
     v.querySelectorAll("[data-pview]").forEach(b=>b.addEventListener("click",()=>{ state.planView=b.dataset.pview; save(); render(); window.scrollTo(0,0); }));
     v.querySelectorAll("[data-acc]").forEach(b=>b.addEventListener("click",()=>{ state.planOpen=state.planOpen===b.dataset.acc?"":b.dataset.acc; save(); render(); }));
     v.querySelectorAll("[data-pmonth]").forEach(b=>b.addEventListener("click",()=>{ const [s,mth]=b.dataset.pmonth.split("|"); state.planMonth[s]=+mth; save(); render(); }));
-    v.querySelectorAll("[data-grp]").forEach(sel=>sel.addEventListener("change",()=>{
-      const [s,mth,slot]=sel.dataset.grp.split("|"); const p=state.plan[s][mth][slot];
-      p.grp=sel.value; p.added=true;
-      if(p.ex && p.grp && !(state.library[p.grp]||[]).includes(p.ex)) p.ex="";
-      save(); render();
+    v.querySelectorAll("[data-pick]").forEach(sel=>sel.addEventListener("change",()=>{
+      const [s,mth,slot]=sel.dataset.pick.split("|"), p=state.plan[s][mth][slot], g=sel.value;
+      if(p.ex && g && groupOf(p.ex,p.grp)!==g) p.ex="";
+      if(!p.ex){ p.pick=g; p.grp=MUSCLES.includes(g)?g:(PATTERN_MUSCLE[g]||""); refreshRole(p); }
+      p.added=true; save(); render();
     }));
-    v.querySelectorAll("[data-ex]").forEach(sel=>sel.addEventListener("change",()=>{ const [s,mth,slot]=sel.dataset.ex.split("|"); const p=state.plan[s][mth][slot]; p.ex=sel.value; p.added=true; if(p.ex && !p.grp) p.grp=findGroup(p.ex); applyExercise(p); save(); render(); }));
+    v.querySelectorAll("[data-ex]").forEach(sel=>sel.addEventListener("change",()=>{ const [s,mth,slot]=sel.dataset.ex.split("|"); const p=state.plan[s][mth][slot];
+      if(!sel.value&&p.ex) p.pick=groupOf(p.ex,p.grp);
+      p.ex=sel.value; p.added=true; if(p.ex){ p.grp=findGroup(p.ex)||p.grp; delete p.pick; } applyExercise(p); refreshRole(p); save(); render(); }));
+    v.querySelectorAll("[data-role]").forEach(sel=>sel.addEventListener("change",()=>{ const [s,mth,slot]=sel.dataset.role.split("|"); const p=state.plan[s][mth][slot]; p.role=sel.value; p.roleBy=true; p.added=true; save(); rerender(); }));
     v.querySelectorAll("[data-prog]").forEach(sel=>sel.addEventListener("change",()=>{ const [s,mth,slot]=sel.dataset.prog.split("|"); state.plan[s][mth][slot].prog=parseFloat(sel.value)||0; save(); }));
     v.querySelectorAll("[data-ssets]").forEach(sel=>sel.addEventListener("change",()=>{ const [s,mth,slot]=sel.dataset.ssets.split("|"); const p=state.plan[s][mth][slot]; const n0=parseInt(p.sets)||3, base=p.base||setReps(p,n0)[anchorIdx(p.style||"Straight sets",n0)]; delete p.setsBase; p.sets=sel.value===""?"":parseInt(sel.value); const n=parseInt(p.sets)||3; p.sr=(p.style&&p.style!=="Straight sets")?styleReps(p.style,base,n):setReps(p,n); p.reps=p.sr[0]; save(); render(); }));
     v.querySelectorAll("[data-srep]").forEach(inp=>inp.addEventListener("change",()=>{ const [s,mth,slot,i]=inp.dataset.srep.split("|"); const p=state.plan[s][mth][slot]; const n=parseInt(p.sets)||3; p.sr=setReps(p,n); const val=inp.value.trim().replace(/\s+/g,""); if(/\d/.test(val)){ p.sr[+i]=val; if(+i===anchorIdx(p.style||"Straight sets",n)) p.base=val; } else inp.value=p.sr[+i]; p.reps=p.sr[0]; p.tier=tierFromReps(p.base||p.reps); save(); }));
