@@ -556,22 +556,22 @@ dialog .fld{display:block} dialog .fld select{width:100%; min-height:44px; font-
 const MUSCLES = ["Chest", "Lats", "Upper Back", "Front Delt", "Side Delt", "Rear Delt", "Biceps", "Triceps", "Forearms", "Quads", "Hams", "Glutes", "Adductors", "Calves", "Abs", "Erectors"];
 const NO_DB=/dumbbell|\bDBs?\b/i;
 const LIB_DEFAULT = {
- "Chest":["Bench Press", "Chest Cable Fly", "Decline Bench Press", "Decline Plate Loaded Chest Press", "Incline Bench Press", "Incline Plate Loaded Press", "Pin Loaded Chest Fly", "Pin Loaded Chest Press", "Plate Loaded Chest Press", "Smith Machine Bench Press", "Incline Swiss-bar press", "Incline machine press", "Converging chest press", "Machine fly / pec deck", "Weighted dip"],
- "Lats":["Assisted Pull Up", "Chin Up", "Half Kneeling Lat Pulldown", "Lat Pulldown", "Neutral Grip Pulldown", "Pin Loaded Lat Pulldown", "Plate Loaded Lat Pulldown", "Pull Up", "Straight Arm Pulldown", "Supinated Pulldown", "Wide Neutral Grip Pulldown", "Scissor pulldown", "Weighted chin-up"],
- "Upper Back":["Barbell Row", "Chest Supported Barbell Row", "Chest Supported T-Bar Row", "Half Kneeling Cable Row", "Landmine Row", "Pendlay Row", "Pin Loaded Row", "Plate Loaded Row", "Seated Neutral Grip Cable Row", "Shrug", "Single Arm Cable Row", "Single Arm Plate Loaded Row", "T-Bar Row", "Chest-supported row", "Rotary row", "Cable row", "Reverse pec deck (mid-trap)"],
- "Front Delt":["Front Raise", "Push Press", "Seated Press", "Smith Machine Press", "Overhead Carry", "Waiter Carry", "Swiss-bar military press", "Machine shoulder press", "Arnold press"],
- "Side Delt":["Lateral Raise", "Cable lateral raise", "Machine lateral raise"],
- "Rear Delt":["Band Pull Apart", "Face Pull", "Rear Delt Fly", "Reverse pec deck", "Cable reverse fly", "Rear-delt row"],
- "Biceps":["Barbell Curl", "Cable Curl", "Hammer Curl", "Preacher Curl", "Bayesian cable curl"],
- "Triceps":["Overhead Tricep Extension", "Skullcrusher", "Tricep Pushdown", "Cable pressdown", "Overhead cable extension", "Machine dip"],
- "Forearms":["Wrist Curl", "Farmer Carry", "Suitcase Carry", "Trap Bar Carry", "Reverse curl"],
- "Quads":["Back Squat", "Belt Squat", "Box Squat", "Bulgarian Split Squat", "Dual Kettlebell Front Squat", "Forward Lunge", "Front Squat", "Goblet Squat", "Hack Squat", "Landmine Squat", "Lateral Lunge", "Leg Extension", "Leg Press", "Pin Loaded Squat", "Reverse Lunge", "Safety Bar Squat", "Smith Machine Squat", "Split Squat", "Walking Lunge", "Zercher Squat", "Sled Push", "Sled Drag", "Smith squat"],
- "Hams":["Deadlift", "Dual Kettlebell Deadlift", "Barbell Romanian Deadlift", "Barbell Stiff Leg Deadlift", "Glute Bridge Leg Curl", "Hip Hinge", "Hip Hinge Single Leg", "Kettlebell Romanian Deadlift", "Leg Curl", "Nordic Curl", "Seated Leg Curl", "Single Leg Romanian Deadlift", "Trap Bar Deadlift", "Lying leg curl", "Romanian deadlift"],
- "Glutes":["Banded Pull Through", "Barbell Hip Thrust", "Cable Pull Through", "Hip Abduction", "Kettlebell Swing", "Reverse Hyper", "Single Leg Hip Thrust", "Sumo Deadlift", "45° hyperextension", "Hip thrust", "RDL (glute bias)"],
- "Adductors":["Hip Adduction", "Copenhagen Plank", "Adductor machine"],
- "Calves":["Calf Raise", "Seated Calf Raise", "Leg-press calf raise", "Standing calf raise"],
- "Abs":["Ab Wheel Rollout", "Bird Dog", "Cable Crunch", "Cable Woodchop", "Dead Bug", "Hanging Knee Raise", "Hanging Leg Raise", "Hollow Hold", "L-Sit", "Landmine Rotation", "Pallof Press", "Plank", "Russian Twist", "Side Plank", "Suitcase Hold", "V-Up", "Weighted Sit Up", "Front Rack Carry", "Kettlebell Rack Carry", "Zercher Carry", "Sandbag Carry", "Machine crunch"],
- "Erectors":["Back Extension", "Good Morning", "Weighted hyperextension"]
+ "Chest":["Bench Press (Barbell)", "Cable Chest Fly", "Decline Press (Barbell)", "Decline Press (Leverage)", "Incline Press (Barbell)", "Incline Press (Leverage)", "Chest Fly (Machine)", "Chest Press (Machine)", "Chest Press (Leverage)", "Smith Bench Press", "Incline Press (Swiss Bar)", "Incline Press (Machine)", "Converging Chest Press (Machine)", "Weighted Dip"],
+ "Lats":["Assisted Pull Up", "Chin Up", "Half Kneeling Lat Pulldown", "Lat Pulldown", "Neutral Grip Pulldown", "Lat Pulldown (Machine)", "Pull Up", "Straight Arm Pulldown", "Supinated Pulldown", "Wide Neutral Grip Pulldown", "Scissor Pulldown", "Weighted Chin Up"],
+ "Upper Back":["Bent-Over Row (Barbell)", "Chest-Supported Row (Barbell)", "Chest-Supported T-Bar Row", "Cable Half-Kneeling Row", "Landmine Row", "Pendlay Row (Barbell)", "Row (Machine)", "Row (Leverage)", "Cable Neutral Grip Seated Row", "Shrug", "Cable Single-Arm Row", "Single-Arm Row (Leverage)", "T-Bar Row", "Chest-Supported Row", "Rotary Row", "Cable Row", "Reverse Pec Deck, Mid-Trap", "Seated Row", "Neutral Grip Seated Row", "Supinated Seated Row", "Wide Neutral Grip Seated Row"],
+ "Front Delt":["Front Raise", "Push Press (Barbell)", "Seated Press", "Smith Overhead Press", "Overhead Carry", "Waiter Carry", "Military Press (Swiss Bar)", "Shoulder Press (Machine)", "Arnold Press"],
+ "Side Delt":["Lateral Raise", "Cable Lateral Raise", "Lateral Raise (Machine)"],
+ "Rear Delt":["Band Pull Apart", "Face Pull", "Rear Delt Fly", "Reverse Pec Deck", "Reverse Crossover", "Rear-Delt Row"],
+ "Biceps":["Biceps Curl (Barbell)", "Cable Curl", "Hammer Curl", "Preacher Curl", "Cable Bayesian Curl"],
+ "Triceps":["Overhead Triceps Extension", "Skullcrusher", "Cable Triceps Pushdown", "Cable Overhead Triceps Extension", "Dip (Machine)"],
+ "Forearms":["Wrist Curl", "Farmer Carry", "Suitcase Carry", "Trap Bar Carry", "Reverse Curl"],
+ "Quads":["Back Squat (Barbell)", "Belt Squat", "Box Squat (Barbell)", "Bulgarian Split Squat", "Dual Kettlebell Front Squat", "Forward Lunge", "Front Squat (Barbell)", "Goblet Squat", "Hack Squat", "Landmine Squat", "Lateral Lunge", "Leg Extension", "Leg Press", "Squat (Machine)", "Reverse Lunge", "Safety Bar Squat", "Smith Squat", "Split Squat", "Walking Lunge", "Zercher Squat (Barbell)", "Sled Push", "Sled Drag"],
+ "Hams":["Deadlift (Barbell)", "Dual Kettlebell Deadlift", "Romanian Deadlift (Barbell)", "Stiff-Leg Deadlift (Barbell)", "Glute Bridge Leg Curl", "Hip Hinge", "Hip Hinge Single Leg", "Kettlebell Romanian Deadlift", "Leg Curl", "Nordic Curl", "Seated Leg Curl", "Single Leg Romanian Deadlift", "Trap Bar Deadlift", "Lying Leg Curl"],
+ "Glutes":["Banded Pull Through", "Hip Thrust (Barbell)", "Cable Pull Through", "Kettlebell Swing", "Reverse Hyper", "Single Leg Hip Thrust", "Sumo Deadlift (Barbell)", "45° Hyperextension", "Glute-Bias Romanian Deadlift"],
+ "Adductors":["Hip Adduction (Machine)", "Copenhagen Plank"],
+ "Calves":["Calf Raise", "Seated Calf Raise", "Leg Press Calf Raise", "Standing Calf Raise"],
+ "Abs":["Ab Wheel Rollout", "Bird Dog", "Cable Crunch", "Cable Woodchop", "Dead Bug", "Hanging Knee Raise", "Hanging Leg Raise", "Hollow Hold", "L-Sit", "Landmine Rotation", "Pallof Press", "Plank", "Russian Twist", "Side Plank", "Suitcase Hold", "V-Up", "Weighted Sit Up", "Front Rack Carry", "Kettlebell Rack Carry", "Zercher Carry", "Sandbag Carry", "Crunch (Machine)"],
+ "Erectors":["Back Extension", "Good Morning (Barbell)", "Weighted Hyperextension"]
 };
 const OLD_MAP = {"Push":"Chest","Pull":"Upper Back","Hinge":"Hams","Squat":"Quads","Lunge":"Quads","Carry":"Forearms","Accessory":"Biceps","Core":"Abs","Back":"Upper Back","Shoulders":"Front Delt","Arms":"Biceps","Hams & Glutes":"Hams","Carry & Conditioning":"Forearms"};
 /* one list of methods. Each sets both the set layout (style) and how the weight goes up (model). */
@@ -594,7 +594,7 @@ const ISO_RE=/curl|raise|extension|push ?down|press ?down|skull|\bfly\b|flye|cro
 const isIso=ex=>ISO_RE.test(ex||"");
 
 /* exercise types: the guide is the limit from Helms' hypertrophy table; start is the range filled in when the exercise is picked */
-const MACHINE_RE=/machine|cable|pull ?down|pulldown|pin.?loaded|plate.?loaded|smith|leg press|hack|pendulum|belt squat|scissor|rotary|lever|pec deck|high row|converging|iron records/i;
+const MACHINE_RE=/machine|cable|pull ?down|pulldown|pin.?loaded|plate.?loaded|smith|leg press|hack|pendulum|belt squat|scissor|rotary|lever|pec deck|high row|seated row|converging|iron records/i;
 const LOWER_GRP=["Quads","Hams","Glutes","Adductors","Calves","Erectors"];
 const TYPES={
   lfw:{name:"Lower free-weight compound",guide:"3-8",start:"5-7"},
@@ -668,18 +668,18 @@ const PRESETS = [
 "Squat and close-grip press",
 [
 "Belt Squat|Quads|H|6-8|5|2.5||Wave loading (Helms)",
-"Incline machine press close grip|Chest|H|6-8|3|2.5||Wave loading (Helms)",
+"Close-Grip Incline Press (Machine)|Chest|H|6-8|3|2.5||Wave loading (Helms)",
 "Supinated Pulldown|Lats|H|100|5|2.5|Total reps|",
-"Machine dip|Triceps|H|150|5|2.5|Total reps|",
-"Cable reverse fly|Rear Delt|I|15-20|5|1.25|Straight sets|Double progression"
+"Dip (Machine)|Triceps|H|150|5|2.5|Total reps|",
+"Reverse Crossover|Rear Delt|I|15-20|5|1.25|Straight sets|Double progression"
 ]
 ],
 [
 "Romanian deadlift and incline",
 [
-"Lever Romanian Deadlift|Hams|H|6-8|3|2.5||Wave loading (Helms)",
-"Incline machine press|Chest|H|6-8|5|2.5||Wave loading (Helms)",
-"Cable row|Upper Back|H|10-20|5|2.5|Straight sets|Double progression",
+"Romanian Deadlift (Leverage)|Hams|H|6-8|3|2.5||Wave loading (Helms)",
+"Incline Press (Machine)|Chest|H|6-8|5|2.5||Wave loading (Helms)",
+"Seated Row|Upper Back|H|10-20|5|2.5|Straight sets|Double progression",
 "Cable Hammer Curl|Biceps|I|15-20|5|1.25|Straight sets|Double progression"
 ]
 ],
@@ -687,9 +687,9 @@ const PRESETS = [
 "Volume",
 [
 "Belt Squat|Quads|H|20|1|2.5|Straight sets|Double progression",
-"Incline machine press close grip|Chest|H|5|10|2.5|Straight sets|Double progression",
+"Close-Grip Incline Press (Machine)|Chest|H|5|10|2.5|Straight sets|Double progression",
 "Pull Up|Lats|H|5|5|2.5|Straight sets|Double progression",
-"Cable reverse fly|Rear Delt|I|15-20|5|1.25|Straight sets|Double progression",
+"Reverse Crossover|Rear Delt|I|15-20|5|1.25|Straight sets|Double progression",
 "Shrug|Upper Back|I|15-20|5|1.25|Straight sets|Double progression"
 ]
 ]
@@ -700,33 +700,33 @@ const PRESETS = [
 "group": "plans",
 "name": "Helms Intermediate Bodybuilding",
 "weeks": 12,
-"note": "Eric Helms’ 5-day intermediate hypertrophy split, based on week 1 of the Boostcamp version. Compounds use wave loading, which starts at the top of each range; isolations use double progression. Effort follows the app’s rule (RPE 9 on compounds, 10 on isolations), not Boostcamp’s RPE 8. Cable curl, plate-loaded chest press and cable row stand in for the dumbbell curl, dumbbell bench and seated row. Deload only when needed.",
+"note": "Eric Helms’ 5-day intermediate hypertrophy split, based on week 1 of the Boostcamp version. Compounds use wave loading, which starts at the top of each range; isolations use double progression. Effort follows the app’s rule (RPE 9 on compounds, 10 on isolations), not Boostcamp’s RPE 8. Cable curl and the leverage chest press stand in for the dumbbell curl and dumbbell bench. Deload only when needed.",
 "days": [
 [
 "Lower 1",
 [
-"Back Squat|Quads|S|3-5|4|||Wave loading (Helms)",
-"Deadlift|Hams|S|3-5|4|||Wave loading (Helms)",
+"Back Squat (Barbell)|Quads|S|3-5|4|||Wave loading (Helms)",
+"Deadlift (Barbell)|Hams|S|3-5|4|||Wave loading (Helms)",
 "Bulgarian Split Squat|Quads|H|6-8|3|||Wave loading (Helms)",
-"Lying leg curl|Hams|H|8-12|3|||Dynamic double progression",
-"Standing calf raise|Calves|H|8-12|5|||Dynamic double progression"
+"Lying Leg Curl|Hams|H|8-12|3|||Dynamic double progression",
+"Standing Calf Raise|Calves|H|8-12|5|||Dynamic double progression"
 ]
 ],
 [
 "Upper",
 [
-"Bench Press|Chest|S|3-5|4|||Wave loading (Helms)",
-"Barbell Row|Upper Back|S|4-6|4|||Wave loading (Helms)",
-"Overhead Press|Front Delt|H|5-7|3|||Wave loading (Helms)",
-"Weighted chin-up|Lats|H|6-8|3|||Wave loading (Helms)",
-"Tricep Pushdown|Triceps|I|12-15|3|||Dynamic double progression",
+"Bench Press (Barbell)|Chest|S|3-5|4|||Wave loading (Helms)",
+"Bent-Over Row (Barbell)|Upper Back|S|4-6|4|||Wave loading (Helms)",
+"Overhead Press (Barbell)|Front Delt|H|5-7|3|||Wave loading (Helms)",
+"Weighted Chin Up|Lats|H|6-8|3|2.5||Wave loading (Helms)",
+"Cable Triceps Pushdown|Triceps|I|12-15|3|||Dynamic double progression",
 "Cable Curl|Biceps|I|12-15|3|||Dynamic double progression"
 ]
 ],
 [
 "Lower 2",
 [
-"Barbell Hip Thrust|Glutes|H|6-8|3|||Wave loading (Helms)",
+"Hip Thrust (Barbell)|Glutes|H|6-8|3|||Wave loading (Helms)",
 "Leg Press|Quads|H|6-8|3|||Wave loading (Helms)",
 "Leg Extension|Quads|I|12-15|3|||Dynamic double progression",
 "Seated Leg Curl|Hams|I|12-15|3|||Dynamic double progression",
@@ -736,16 +736,16 @@ const PRESETS = [
 [
 "Push",
 [
-"Overhead Press|Front Delt|H|6-8|3|||Wave loading (Helms)",
-"Plate Loaded Chest Press|Chest|H|6-8|3|||Wave loading (Helms)",
-"Weighted dip|Chest|H|8-12|3|||Wave loading (Helms)",
-"Chest Cable Fly|Chest|I|12-15|3|||Dynamic double progression"
+"Overhead Press (Barbell)|Front Delt|H|6-8|3|||Wave loading (Helms)",
+"Chest Press (Leverage)|Chest|H|6-8|3|||Wave loading (Helms)",
+"Weighted Dip|Chest|H|8-12|3|||Wave loading (Helms)",
+"Cable Chest Fly|Chest|I|12-15|3|||Dynamic double progression"
 ]
 ],
 [
 "Pull",
 [
-"Cable row|Upper Back|H|6-8|3|||Wave loading (Helms)",
+"Seated Row|Upper Back|H|6-8|3|||Wave loading (Helms)",
 "Lat Pulldown|Lats|H|6-8|3|||Wave loading (Helms)",
 "Back Extension|Erectors|I|12-15|3|||Dynamic double progression",
 "Face Pull|Rear Delt|I|12-15|2|||Dynamic double progression"
@@ -762,18 +762,18 @@ const PRESETS = [
 [
 "Chest, Delts & Back",
 [
-"Incline Bench Press|Chest|H|10-15|2|||",
-"Close Grip Bench Press|Chest|H|10-15|2|||",
+"Incline Press (Barbell)|Chest|H|10-15|2|||",
+"Close-Grip Bench Press (Barbell)|Chest|H|10-15|2|||",
 "Kettlebell Lateral Raise|Side Delt|I|10-15|2|||",
-"Barbell Upright Row|Side Delt|I|10-15|2|||",
-"Seated Row (Machine)|Upper Back|H|10-15|2|||"
+"Upright Row (Barbell)|Side Delt|I|10-15|2|||",
+"Seated Row|Upper Back|H|10-15|2|||"
 ]
 ],
 [
 "Legs & Arms",
 [
-"Back Squat|Quads|H|10-15|2|||",
-"Good Morning|Hams|H|10-15|2|||",
+"Back Squat (Barbell)|Quads|H|10-15|2|||",
+"Good Morning (Barbell)|Hams|H|10-15|2|||",
 "|Triceps|I|10-15|2|||",
 "|Biceps|I|10-15|2|||"
 ]
@@ -783,7 +783,7 @@ const PRESETS = [
 [
 "Pull Up|Lats|H|5-30|2|||",
 "Assisted Pull Up|Lats|H|10-15|2|||",
-"Bench Press|Chest|H|10-15|2|||",
+"Bench Press (Barbell)|Chest|H|10-15|2|||",
 "|Chest|H|10-15|2|||",
 "Cable Upright Row|Side Delt|I|10-15|2|||"
 ]
@@ -792,15 +792,15 @@ const PRESETS = [
 "Arms & Legs",
 [
 "Cable Curl|Biceps|I|10-15|2|||",
-"Tricep Pushdown|Triceps|I|10-15|2|||",
-"Lying leg curl|Hams|H|10-15|2|||",
+"Cable Triceps Pushdown|Triceps|I|10-15|2|||",
+"Lying Leg Curl|Hams|H|10-15|2|||",
 "Leg Press|Quads|H|10-15|2|5||"
 ]
 ],
 [
 "Delts, Back & Chest",
 [
-"Cable lateral raise|Side Delt|I|15-20|2|||",
+"Cable Lateral Raise|Side Delt|I|15-20|2|||",
 "Cable Front Raise|Front Delt|I|15-20|2|||",
 "Lat Pulldown|Lats|H|15-20|2|||",
 "Cable Pullover|Lats|I|15-20|2|||",
@@ -818,18 +818,18 @@ const PRESETS = [
 [
 "Chest, Delts & Back",
 [
-"Incline Bench Press|Chest|H|10-15|2|||",
-"Chest Cable Fly|Chest|I|10-15|2|||",
+"Incline Press (Barbell)|Chest|H|10-15|2|||",
+"Cable Chest Fly|Chest|I|10-15|2|||",
 "|Side Delt|I|10-15|2|||",
 "|Side Delt|I|10-15|2|||",
-"Seated Row (Machine)|Upper Back|H|10-15|2|||"
+"Seated Row|Upper Back|H|10-15|2|||"
 ]
 ],
 [
 "Legs & Arms",
 [
-"Back Squat|Quads|H|10-15|2|||",
-"Good Morning|Hams|H|10-15|2|||",
+"Back Squat (Barbell)|Quads|H|10-15|2|||",
+"Good Morning (Barbell)|Hams|H|10-15|2|||",
 "|Triceps|I|10-15|2|||",
 "|Biceps|I|10-15|2|||"
 ]
@@ -839,7 +839,7 @@ const PRESETS = [
 [
 "Pull Up|Lats|H|5-30|2|||",
 "Assisted Pull Up|Lats|H|10-15|2|||",
-"Bench Press|Chest|H|10-15|2|||",
+"Bench Press (Barbell)|Chest|H|10-15|2|||",
 "|Chest|H|10-15|2|||",
 "Cable Upright Row|Side Delt|I|10-15|2|||"
 ]
@@ -848,15 +848,15 @@ const PRESETS = [
 "Arms & Legs",
 [
 "Cable Curl|Biceps|I|10-15|2|||",
-"Tricep Pushdown|Triceps|I|10-15|2|||",
-"Lying leg curl|Hams|H|10-15|2|||",
+"Cable Triceps Pushdown|Triceps|I|10-15|2|||",
+"Lying Leg Curl|Hams|H|10-15|2|||",
 "Leg Press|Quads|H|10-15|2|5||"
 ]
 ],
 [
 "Delts, Back & Chest",
 [
-"Cable lateral raise|Side Delt|I|15-20|2|||",
+"Cable Lateral Raise|Side Delt|I|15-20|2|||",
 "Cable Front Raise|Front Delt|I|15-20|2|||",
 "Lat Pulldown|Lats|H|15-20|2|||",
 "Cable Pullover|Lats|I|15-20|2|||",
@@ -874,18 +874,18 @@ const PRESETS = [
 [
 "Back, Shoulders & Arms",
 [
-"Barbell Row|Upper Back|H|10-15|2|||",
+"Bent-Over Row (Barbell)|Upper Back|H|10-15|2|||",
 "Chin Up|Lats|H|10-15|2|||",
 "|Side Delt|I|10-15|2|||",
 "|Biceps|I|10-15|2|||",
-"EZ Bar Triceps Extension|Triceps|I|10-15|2|||"
+"Triceps Extension (EZ Bar)|Triceps|I|10-15|2|||"
 ]
 ],
 [
 "Chest, Legs & Abs",
 [
-"Back Squat|Quads|H|10-15|2|||",
-"Good Morning|Hams|H|10-15|2|||",
+"Back Squat (Barbell)|Quads|H|10-15|2|||",
+"Good Morning (Barbell)|Hams|H|10-15|2|||",
 "|Chest|H|10-15|2|||",
 "Decline Sit Up|Abs|I|10-15|2|||"
 ]
@@ -893,17 +893,17 @@ const PRESETS = [
 [
 "Back, Shoulders & Arms",
 [
-"Cable lateral raise|Side Delt|I|15-20|2|||",
-"Barbell Upright Row|Side Delt|I|5-30|2|||",
-"Seated Row (Machine)|Upper Back|H|15-20|2|||",
-"EZ Bar Curl|Biceps|I|15-20|2|||",
-"Tricep Pushdown|Triceps|I|15-20|2|||"
+"Cable Lateral Raise|Side Delt|I|15-20|2|||",
+"Upright Row (Barbell)|Side Delt|I|5-30|2|||",
+"Seated Row|Upper Back|H|15-20|2|||",
+"Biceps Curl (EZ Bar)|Biceps|I|15-20|2|||",
+"Cable Triceps Pushdown|Triceps|I|15-20|2|||"
 ]
 ],
 [
 "Chest, Legs & Abs",
 [
-"Plate Loaded Chest Press|Chest|H|10-15|2|||",
+"Chest Press (Leverage)|Chest|H|10-15|2|||",
 "Hanging Leg Raise|Abs|I|10-15|2|||",
 "|Quads|H|10-15|2|||",
 "|Hams|H|10-15|2|||"
@@ -917,7 +917,7 @@ const PRESETS = [
 "Cable Curl|Biceps|I|10-15|2|||",
 "|Biceps|I|10-15|2|||",
 "|Triceps|I|10-15|2|||",
-"Overhead cable extension|Triceps|I|10-15|2|||",
+"Cable Overhead Triceps Extension|Triceps|I|10-15|2|||",
 "Cable Upright Row|Side Delt|I|10-15|2|||"
 ]
 ]
@@ -932,18 +932,18 @@ const PRESETS = [
 [
 "Back, Shoulders & Arms",
 [
-"Barbell Row|Upper Back|H|10-15|2|||",
+"Bent-Over Row (Barbell)|Upper Back|H|10-15|2|||",
 "Chin Up|Lats|H|10-15|2|||",
 "|Side Delt|I|10-15|2|||",
 "|Biceps|I|10-15|2|||",
-"EZ Bar Triceps Extension|Triceps|I|10-15|2|||"
+"Triceps Extension (EZ Bar)|Triceps|I|10-15|2|||"
 ]
 ],
 [
 "Chest, Legs & Abs",
 [
-"Back Squat|Quads|H|10-15|2|||",
-"Good Morning|Hams|H|10-15|2|||",
+"Back Squat (Barbell)|Quads|H|10-15|2|||",
+"Good Morning (Barbell)|Hams|H|10-15|2|||",
 "|Chest|H|10-15|2|||",
 "Decline Sit Up|Abs|I|10-15|2|||"
 ]
@@ -951,17 +951,17 @@ const PRESETS = [
 [
 "Back, Shoulders & Arms",
 [
-"Cable lateral raise|Side Delt|I|15-20|2|||",
-"Barbell Upright Row|Side Delt|I|5-30|2|||",
-"Seated Row (Machine)|Upper Back|H|15-20|2|||",
-"EZ Bar Curl|Biceps|I|15-20|2|||",
-"Tricep Pushdown|Triceps|I|15-20|2|||"
+"Cable Lateral Raise|Side Delt|I|15-20|2|||",
+"Upright Row (Barbell)|Side Delt|I|5-30|2|||",
+"Seated Row|Upper Back|H|15-20|2|||",
+"Biceps Curl (EZ Bar)|Biceps|I|15-20|2|||",
+"Cable Triceps Pushdown|Triceps|I|15-20|2|||"
 ]
 ],
 [
 "Chest, Legs & Abs",
 [
-"Plate Loaded Chest Press|Chest|H|10-15|2|||",
+"Chest Press (Leverage)|Chest|H|10-15|2|||",
 "Hanging Leg Raise|Abs|I|10-15|2|||",
 "|Quads|H|10-15|2|||",
 "|Hams|H|10-15|2|||"
@@ -975,7 +975,7 @@ const PRESETS = [
 "Cable Curl|Biceps|I|10-15|2|||",
 "|Biceps|I|10-15|2|||",
 "|Triceps|I|10-15|2|||",
-"Overhead cable extension|Triceps|I|10-15|2|||",
+"Cable Overhead Triceps Extension|Triceps|I|10-15|2|||",
 "Cable Upright Row|Side Delt|I|10-15|2|||"
 ]
 ]
@@ -990,9 +990,9 @@ const PRESETS = [
 [
 "Back, Chest & Delts",
 [
-"Barbell Row|Upper Back|H|10-15|2|||",
+"Bent-Over Row (Barbell)|Upper Back|H|10-15|2|||",
 "Assisted Pull Up|Lats|H|10-15|2|||",
-"Incline Bench Press|Chest|H|10-15|2|||",
+"Incline Press (Barbell)|Chest|H|10-15|2|||",
 "|Chest|H|10-15|2|||",
 "Face Pull|Rear Delt|I|5-30|2|||"
 ]
@@ -1002,28 +1002,28 @@ const PRESETS = [
 [
 "|Biceps|I|10-15|2|||",
 "Skullcrusher|Triceps|I|10-15|2|||",
-"Close Grip Bench Press|Chest|H|10-15|2|||",
-"Lying leg curl|Hams|H|10-15|2|||",
+"Close-Grip Bench Press (Barbell)|Chest|H|10-15|2|||",
+"Lying Leg Curl|Hams|H|10-15|2|||",
 "Hack Squat|Quads|H|10-15|2|||"
 ]
 ],
 [
 "Chest, Delts & Back",
 [
-"Bench Press|Chest|H|10-15|2|||",
+"Bench Press (Barbell)|Chest|H|10-15|2|||",
 "|Chest|H|10-15|2|||",
 "Cable Upright Row|Side Delt|I|10-15|2|||",
-"Seated Row (Machine)|Upper Back|H|10-15|2|||",
-"Seated Neutral Grip Cable Row|Upper Back|H|10-15|2|||"
+"Seated Row|Upper Back|H|10-15|2|||",
+"Cable Neutral Grip Seated Row|Upper Back|H|10-15|2|||"
 ]
 ],
 [
 "Legs & Arms",
 [
-"Barbell Stiff Leg Deadlift|Hams|H|10-15|2|||",
+"Stiff-Leg Deadlift (Barbell)|Hams|H|10-15|2|||",
 "Leg Press|Quads|H|10-15|2|5||",
-"Lying Cable Curl|Biceps|I|10-15|2|||",
-"Tricep Pushdown|Triceps|I|10-15|2|||",
+"Cable Lying Curl|Biceps|I|10-15|2|||",
+"Cable Triceps Pushdown|Triceps|I|10-15|2|||",
 "Push Up|Chest|I|5-30|2|||"
 ]
 ],
@@ -1032,9 +1032,9 @@ const PRESETS = [
 [
 "|Side Delt|I|10-15|2|||",
 "Chin Up|Lats|H|10-15|2|||",
-"Barbell Row|Upper Back|H|10-15|2|||",
-"Plate Loaded Chest Press|Chest|H|10-15|2|||",
-"Smith Machine Incline Press|Chest|H|10-15|2|||"
+"Bent-Over Row (Barbell)|Upper Back|H|10-15|2|||",
+"Chest Press (Leverage)|Chest|H|10-15|2|||",
+"Smith Incline Press|Chest|H|10-15|2|||"
 ]
 ]
 ]
@@ -1048,10 +1048,10 @@ const PRESETS = [
 [
 "Chest & Biceps",
 [
-"Incline machine press|Chest|S|6-10|2|2.5|Top set + back-offs|Double progression",
-"Seated Dip Machine (Chest Bias)|Chest|S|6-10|2|2.5|Top set + back-offs|Double progression",
-"Machine fly / pec deck|Chest|H|8-12|2|1.25|Top set + back-offs|Double progression",
-"Machine Bicep Curl|Biceps|I|8-12|2|2|Top set + back-offs|Double progression",
+"Incline Press (Machine)|Chest|S|6-10|2|2.5|Top set + back-offs|Double progression",
+"Seated Dip, Chest Bias (Machine)|Chest|S|6-10|2|2.5|Top set + back-offs|Double progression",
+"Chest Fly (Machine)|Chest|H|8-12|2|1.25|Top set + back-offs|Double progression",
+"Biceps Curl (Machine)|Biceps|I|8-12|2|2|Top set + back-offs|Double progression",
 "Preacher Curl|Biceps|I|8-12|2|2|Top set + back-offs|Double progression"
 ]
 ],
@@ -1062,26 +1062,26 @@ const PRESETS = [
 "Leg Press|Quads|H|8-12|2|5|Top set + back-offs|Double progression",
 "Leg Extension|Quads|I|8-12|2|2.5|Top set + back-offs|Double progression",
 "Seated Leg Curl|Hams|H|8-12|2|2.5|Top set + back-offs|Double progression",
-"Lying leg curl|Hams|I|8-12|2|2.5|Top set + back-offs|Double progression",
-"Standing calf raise|Calves|I|10-15|2|5|Top set + back-offs|Double progression"
+"Lying Leg Curl|Hams|I|8-12|2|2.5|Top set + back-offs|Double progression",
+"Standing Calf Raise|Calves|I|10-15|2|5|Top set + back-offs|Double progression"
 ]
 ],
 [
 "Shoulders & Triceps",
 [
-"Machine shoulder press|Front Delt|S|6-10|2|2.5|Top set + back-offs|Double progression",
-"Machine lateral raise|Side Delt|I|8-12|2|1.25|Top set + back-offs|Double progression",
-"Reverse pec deck|Rear Delt|I|8-12|2|1.25|Top set + back-offs|Double progression",
-"Seated Dip Machine (Tricep Bias)|Triceps|H|8-12|2|2.5|Top set + back-offs|Double progression",
-"Machine Tricep Pushdown|Triceps|I|8-12|2|1.25|Top set + back-offs|Double progression"
+"Shoulder Press (Machine)|Front Delt|S|6-10|2|2.5|Top set + back-offs|Double progression",
+"Lateral Raise (Machine)|Side Delt|I|8-12|2|1.25|Top set + back-offs|Double progression",
+"Reverse Pec Deck|Rear Delt|I|8-12|2|1.25|Top set + back-offs|Double progression",
+"Seated Dip, Triceps Bias (Machine)|Triceps|H|8-12|2|2.5|Top set + back-offs|Double progression",
+"Triceps Pushdown (Machine)|Triceps|I|8-12|2|1.25|Top set + back-offs|Double progression"
 ]
 ],
 [
 "Back",
 [
-"Scissor pulldown|Lats|S|6-10|2|2.5|Top set + back-offs|Double progression",
-"Scissor pulldown (wide grip)|Lats|S|6-10|2|2.5|Top set + back-offs|Double progression",
-"Rotary row|Upper Back|S|6-10|2|2.5|Top set + back-offs|Double progression",
+"Scissor Pulldown|Lats|S|6-10|2|2.5|Top set + back-offs|Double progression",
+"Wide Grip Scissor Pulldown|Lats|S|6-10|2|2.5|Top set + back-offs|Double progression",
+"Rotary Row|Upper Back|S|6-10|2|2.5|Top set + back-offs|Double progression",
 "High Row|Upper Back|H|8-12|2|2.5|Top set + back-offs|Double progression"
 ]
 ]
@@ -1098,35 +1098,35 @@ const PRESETS = [
 [
 "Press",
 [
-"Overhead Press|Front Delt|S|5||1.25|Straight sets|Step loading|1x5@58,1x5@67,1x5+@76;1x3@63,1x3@72,1x3+@81;1x5@67,1x3@76,1x1+@85|3:2.5",
+"Overhead Press (Barbell)|Front Delt|S|5||1.25|Straight sets|Step loading|1x5@58,1x5@67,1x5+@76;1x3@63,1x3@72,1x3+@81;1x5@67,1x3@76,1x1+@85|3:2.5",
 "Chest Dip|Chest|I|15|5|0|Straight sets|Double progression",
-"Scissor pulldown|Lats|H|10|5||Straight sets|Double progression"
+"Scissor Pulldown|Lats|H|10|5||Straight sets|Double progression"
 ]
 ],
 [
 "Deadlift",
 [
-"Deadlift|Hams|S|5||2.5|Straight sets|Step loading|1x5@58,1x5@67,1x5+@76;1x3@63,1x3@72,1x3+@81;1x5@67,1x3@76,1x1+@85|3:5",
+"Deadlift (Barbell)|Hams|S|5||2.5|Straight sets|Step loading|1x5@58,1x5@67,1x5+@76;1x3@63,1x3@72,1x3+@81;1x5@67,1x3@76,1x1+@85|3:5",
 "Back Extension|Erectors|I|12|5||Straight sets|Double progression",
 "Hanging Leg Raise|Abs|I|15|5||Straight sets|Double progression",
-"Swiss Bar Hammer Curl|Biceps|I|10|5||Straight sets|Double progression"
+"Hammer Curl (Swiss Bar)|Biceps|I|10|5||Straight sets|Double progression"
 ]
 ],
 [
 "Bench",
 [
-"Bench Press|Chest|S|5||1.25|Straight sets|Step loading|1x5@58,1x5@67,1x5+@76;1x3@63,1x3@72,1x3+@81;1x5@67,1x3@76,1x1+@85|3:2.5",
-"Incline machine press|Chest|H|15|5||Straight sets|Double progression",
-"Rotary row|Upper Back|H|10|5||Straight sets|Double progression"
+"Bench Press (Barbell)|Chest|S|5||1.25|Straight sets|Step loading|1x5@58,1x5@67,1x5+@76;1x3@63,1x3@72,1x3+@81;1x5@67,1x3@76,1x1+@85|3:2.5",
+"Incline Press (Machine)|Chest|H|15|5||Straight sets|Double progression",
+"Rotary Row|Upper Back|H|10|5||Straight sets|Double progression"
 ]
 ],
 [
 "Squat",
 [
 "Belt Squat|Quads|S|5||2.5|Straight sets|Step loading|1x5@58,1x5@67,1x5+@76;1x3@63,1x3@72,1x3+@81;1x5@67,1x3@76,1x1+@85|3:5",
-"Leg Press (low + narrow)|Quads|H|15|5|5|Straight sets|Double progression",
+"Leg Press, Low and Narrow|Quads|H|15|5|5|Straight sets|Double progression",
 "Seated Leg Curl|Hams|H|10|5||Straight sets|Double progression",
-"EZ Bar Triceps Extension|Triceps|I|10|5||Straight sets|Double progression"
+"Triceps Extension (EZ Bar)|Triceps|I|10|5||Straight sets|Double progression"
 ]
 ]
 ]
@@ -1142,8 +1142,8 @@ const PRESETS = [
 "Squat / Press",
 [
 "Belt Squat|Quads|S|5||5|Straight sets|Step loading|1x5@60,1x5@68,5x5@76;1x5@55,1x5@64,5x5@72;1x5@64,1x5@72,5x5@80;1x5@60,1x5@68,5x5@76;1x5@55,1x5@64,5x5@72;1x5@64,1x5@72,5x5@80|3:5",
-"Overhead Press|Front Delt|S|5||2.5|Straight sets|Step loading|1x5@60,1x5@68,1x5@76,1x5+@60;1x5@55,1x5@64,1x5@72,1x5+@55;1x5@64,1x5@72,1x5@80,1x5+@64;1x5@60,1x5@68,1x5@76,1x5+@60;1x5@55,1x5@64,1x5@72,1x5+@55;1x5@64,1x5@72,1x5@80,1x5+@64|3:2.5",
-"Scissor pulldown|Lats|H|20|5||Straight sets|Double progression",
+"Overhead Press (Barbell)|Front Delt|S|5||2.5|Straight sets|Step loading|1x5@60,1x5@68,1x5@76,1x5+@60;1x5@55,1x5@64,1x5@72,1x5+@55;1x5@64,1x5@72,1x5@80,1x5+@64;1x5@60,1x5@68,1x5@76,1x5+@60;1x5@55,1x5@64,1x5@72,1x5+@55;1x5@64,1x5@72,1x5@80,1x5+@64|3:2.5",
+"Scissor Pulldown|Lats|H|20|5||Straight sets|Double progression",
 "Cable Upright Row|Side Delt|I|20|5||Straight sets|Double progression",
 "Chest Dip|Chest|I|30|5|0|Straight sets|Double progression"
 ]
@@ -1151,9 +1151,9 @@ const PRESETS = [
 [
 "Deadlift / Incline",
 [
-"Deadlift|Hams|S|5||5|Straight sets|Step loading|1x5@60,1x5@68,3x5@76;1x5@55,1x5@64,3x5@72;1x5@64,1x5@72,3x5@80;1x5@60,1x5@68,3x5@76;1x5@55,1x5@64,3x5@72;1x5@64,1x5@72,3x5@80|3:5",
-"Incline machine press|Chest|S|5||2.5|Straight sets|Step loading|1x5@60,1x5@68,5x5@76;1x5@55,1x5@64,5x5@72;1x5@64,1x5@72,5x5@80;1x5@60,1x5@68,5x5@76;1x5@55,1x5@64,5x5@72;1x5@64,1x5@72,5x5@80|3:2.5",
-"Rotary row|Upper Back|H|10-20|5||Straight sets|Double progression",
+"Deadlift (Barbell)|Hams|S|5||5|Straight sets|Step loading|1x5@60,1x5@68,3x5@76;1x5@55,1x5@64,3x5@72;1x5@64,1x5@72,3x5@80;1x5@60,1x5@68,3x5@76;1x5@55,1x5@64,3x5@72;1x5@64,1x5@72,3x5@80|3:5",
+"Incline Press (Machine)|Chest|S|5||2.5|Straight sets|Step loading|1x5@60,1x5@68,5x5@76;1x5@55,1x5@64,5x5@72;1x5@64,1x5@72,5x5@80;1x5@60,1x5@68,5x5@76;1x5@55,1x5@64,5x5@72;1x5@64,1x5@72,5x5@80|3:2.5",
+"Rotary Row|Upper Back|H|10-20|5||Straight sets|Double progression",
 "Preacher Curl|Biceps|I|20|5||Straight sets|Double progression"
 ]
 ],
@@ -1161,8 +1161,8 @@ const PRESETS = [
 "Squat / Press volume",
 [
 "Belt Squat|Quads|S|5||5|Straight sets|Step loading|1x5@60,1x5@68,1x5@76,1x20@40;1x5@55,1x5@64,1x5@72,1x20@45;1x5@64,1x5@72,1x5@80,1x20@45;1x5@60,1x5@68,1x5@76,1x20@42.5;1x5@55,1x5@64,1x5@72,1x20@55;1x5@64,1x5@72,1x5@80,1x20@60|3:5",
-"Overhead Press|Front Delt|S|5||2.5|Straight sets|Step loading|10x5@60;10x5@42;10x5@64;12x5@51;15x5@55;12x5@64|3:2.5",
-"Scissor pulldown|Lats|H|5|5||Straight sets|Double progression",
+"Overhead Press (Barbell)|Front Delt|S|5||2.5|Straight sets|Step loading|10x5@60;10x5@42;10x5@64;12x5@51;15x5@55;12x5@64|3:2.5",
+"Scissor Pulldown|Lats|H|5|5||Straight sets|Double progression",
 "Cable Upright Row|Side Delt|I|20|5||Straight sets|Double progression",
 "Shrug|Upper Back|I|20|5||Straight sets|Double progression"
 ]
@@ -1179,19 +1179,19 @@ const PRESETS = [
 [
 "Squat",
 [
-"Back Squat|Quads|S|5||2.5|Straight sets|Step loading|1x5@65,1x5@75,1x5@85,5x5@65;1x5@70,1x5@80,1x5@90,5x5@70;1x5@75,1x5@85,1x5@95,5x5@75;1x5@65,1x5@75,1x5@85,5x5@65;1x5@70,1x5@80,1x5@90,5x5@70;1x5@75,1x5@85,1x5@95,5x5@75;1x5@40,1x5@50,1x5@60|3:2.5"
+"Back Squat (Barbell)|Quads|S|5||2.5|Straight sets|Step loading|1x5@65,1x5@75,1x5@85,5x5@65;1x5@70,1x5@80,1x5@90,5x5@70;1x5@75,1x5@85,1x5@95,5x5@75;1x5@65,1x5@75,1x5@85,5x5@65;1x5@70,1x5@80,1x5@90,5x5@70;1x5@75,1x5@85,1x5@95,5x5@75;1x5@40,1x5@50,1x5@60|3:2.5"
 ]
 ],
 [
 "Bench Press",
 [
-"Bench Press|Chest|S|5||1.25|Straight sets|Step loading|1x5@65,1x5@75,1x5@85,5x5@65;1x5@70,1x5@80,1x5@90,5x5@70;1x5@75,1x5@85,1x5@95,5x5@75;1x5@65,1x5@75,1x5@85,5x5@65;1x5@70,1x5@80,1x5@90,5x5@70;1x5@75,1x5@85,1x5@95,5x5@75;1x5@40,1x5@50,1x5@60|3:1.25"
+"Bench Press (Barbell)|Chest|S|5||1.25|Straight sets|Step loading|1x5@65,1x5@75,1x5@85,5x5@65;1x5@70,1x5@80,1x5@90,5x5@70;1x5@75,1x5@85,1x5@95,5x5@75;1x5@65,1x5@75,1x5@85,5x5@65;1x5@70,1x5@80,1x5@90,5x5@70;1x5@75,1x5@85,1x5@95,5x5@75;1x5@40,1x5@50,1x5@60|3:1.25"
 ]
 ],
 [
 "Deadlift",
 [
-"Deadlift|Hams|S|5||2.5|Straight sets|Step loading|1x5@65,1x5@75,1x5@85,5x5@65;1x5@70,1x5@80,1x5@90,5x5@70;1x5@75,1x5@85,1x5@95,5x5@75;1x5@65,1x5@75,1x5@85,5x5@65;1x5@70,1x5@80,1x5@90,5x5@70;1x5@75,1x5@85,1x5@95,5x5@75;1x5@40,1x5@50,1x5@60|3:2.5"
+"Deadlift (Barbell)|Hams|S|5||2.5|Straight sets|Step loading|1x5@65,1x5@75,1x5@85,5x5@65;1x5@70,1x5@80,1x5@90,5x5@70;1x5@75,1x5@85,1x5@95,5x5@75;1x5@65,1x5@75,1x5@85,5x5@65;1x5@70,1x5@80,1x5@90,5x5@70;1x5@75,1x5@85,1x5@95,5x5@75;1x5@40,1x5@50,1x5@60|3:2.5"
 ]
 ]
 ]
@@ -1206,8 +1206,8 @@ const PRESETS = [
 [
 "OHP",
 [
-"Overhead Press|Front Delt|S|3-6||1.25|Straight sets|Linear load|1x3-6@85,4x1-2@85",
-"Close Grip Bench Press|Chest|H|10||2|Straight sets|Double progression|3x10@50,1x10+@50",
+"Overhead Press (Barbell)|Front Delt|S|3-6||1.25|Straight sets|Linear load|1x3-6@85,4x1-2@85",
+"Close-Grip Bench Press (Barbell)|Chest|H|10||2|Straight sets|Double progression|3x10@50,1x10+@50",
 "Chin Up|Lats|I|8-15|3|0|Straight sets|Double progression",
 "Skullcrusher|Triceps|I|8-15|3|2|Straight sets|Double progression"
 ]
@@ -1215,26 +1215,26 @@ const PRESETS = [
 [
 "Deadlift",
 [
-"Deadlift|Hams|S|3-6||2.5|Straight sets|Linear load|1x3-6@85,4x1-2@85",
-"Leg Press (low + narrow)|Quads|H|10||5|Straight sets|Double progression|3x10@50,1x10+@50",
-"Hammer Curl (Arm Machine)|Biceps|I|8-15|3|2|Straight sets|Double progression",
+"Deadlift (Barbell)|Hams|S|3-6||2.5|Straight sets|Linear load|1x3-6@85,4x1-2@85",
+"Leg Press, Low and Narrow|Quads|H|10||5|Straight sets|Double progression|3x10@50,1x10+@50",
+"Hammer Curl (Machine)|Biceps|I|8-15|3|2|Straight sets|Double progression",
 "Hanging Leg Raise|Abs|I|8-15|3|0|Straight sets|Double progression"
 ]
 ],
 [
 "Bench",
 [
-"Bench Press|Chest|S|3-6||1.25|Straight sets|Linear load|1x3-6@85,4x1-2@85",
-"Overhead Press|Front Delt|H|10||2|Straight sets|Double progression|3x10@50,1x10+@50",
-"Overhead cable extension|Triceps|I|8-15|3|2|Straight sets|Double progression",
+"Bench Press (Barbell)|Chest|S|3-6||1.25|Straight sets|Linear load|1x3-6@85,4x1-2@85",
+"Overhead Press (Barbell)|Front Delt|H|10||2|Straight sets|Double progression|3x10@50,1x10+@50",
+"Cable Overhead Triceps Extension|Triceps|I|8-15|3|2|Straight sets|Double progression",
 "Hammer Curl|Biceps|I|8-15|3|2|Straight sets|Double progression"
 ]
 ],
 [
 "Squat",
 [
-"Back Squat|Quads|S|3-6||2.5|Straight sets|Linear load|1x3-6@85,4x1-2@85",
-"Romanian deadlift|Hams|H|10||5|Straight sets|Double progression|3x10@50,1x10+@50",
+"Back Squat (Barbell)|Quads|S|3-6||2.5|Straight sets|Linear load|1x3-6@85,4x1-2@85",
+"Romanian Deadlift (Barbell)|Hams|H|10||5|Straight sets|Double progression|3x10@50,1x10+@50",
 "Pull Up|Lats|I|8-15|3|0|Straight sets|Double progression",
 "Ab Wheel Rollout|Abs|I|8-15|3|0|Straight sets|Double progression"
 ]
@@ -1250,42 +1250,41 @@ const PRESETS = [
 [
 "Lower",
 [
-"Lying leg curl|Hams|H||2||Straight sets|Dynamic double progression",
+"Lying Leg Curl|Hams|H||2||Straight sets|Dynamic double progression",
 "Hack Squat|Quads|H||4||Straight sets|Dynamic double progression",
 "Leg Press|Quads|H||4||Straight sets|Dynamic double progression",
-"Cable Hip Abduction|Glutes|I||3||Straight sets|Dynamic double progression",
-"Smith Machine Calf Raise|Calves|I||3||Straight sets|Dynamic double progression",
-"EZ Bar Curl|Biceps|I||3||Straight sets|Dynamic double progression",
+"Smith Calf Raise|Calves|I||3||Straight sets|Dynamic double progression",
+"Biceps Curl (EZ Bar)|Biceps|I||3||Straight sets|Dynamic double progression",
 "Hanging Knee Raise|Abs|I||4||Straight sets|Dynamic double progression"
 ]
 ],
 [
 "Push",
 [
-"Bench-Supported Cable Fly|Chest|H||4||Straight sets|Dynamic double progression",
-"Incline Cable Press|Chest|H||4||Straight sets|Dynamic double progression",
-"Close Grip Bench Press|Triceps|H||3||Straight sets|Dynamic double progression",
-"Tricep Pushdown|Triceps|I||3||Straight sets|Dynamic double progression",
-"Cable lateral raise|Side Delt|I||3||Straight sets|Dynamic double progression",
-"Rope Hammer Curl|Biceps|I||||Straight sets|Dynamic double progression"
+"Cable Bench-Supported Fly|Chest|H||4||Straight sets|Dynamic double progression",
+"Cable Incline Press|Chest|H||4||Straight sets|Dynamic double progression",
+"Close-Grip Bench Press (Barbell)|Triceps|H||3||Straight sets|Dynamic double progression",
+"Cable Triceps Pushdown|Triceps|I||3||Straight sets|Dynamic double progression",
+"Cable Lateral Raise|Side Delt|I||3||Straight sets|Dynamic double progression",
+"Cable Rope Hammer Curl|Biceps|I||||Straight sets|Dynamic double progression"
 ]
 ],
 [
 "Pull",
 [
 "Weighted Pull Up|Lats|H||4||Straight sets|Dynamic double progression",
-"Cable row|Upper Back|H||4||Straight sets|Dynamic double progression",
+"Cable Row|Upper Back|H||4||Straight sets|Dynamic double progression",
 "Cable Curl|Biceps|I||3||Straight sets|Dynamic double progression",
-"Bayesian cable curl|Biceps|I||3||Straight sets|Dynamic double progression",
+"Cable Bayesian Curl|Biceps|I||3||Straight sets|Dynamic double progression",
 "Cable Upright Row|Side Delt|I||3||Straight sets|Dynamic double progression",
-"Reverse Cable Crossover|Rear Delt|I||3||Straight sets|Dynamic double progression"
+"Reverse Crossover|Rear Delt|I||3||Straight sets|Dynamic double progression"
 ]
 ],
 [
 "Lower",
 [
-"Sumo Deadlift|Glutes|H||4||Straight sets|Dynamic double progression",
-"Barbell Stiff Leg Deadlift|Hams|H||2||Straight sets|Dynamic double progression",
+"Sumo Deadlift (Barbell)|Glutes|H||4||Straight sets|Dynamic double progression",
+"Stiff-Leg Deadlift (Barbell)|Hams|H||2||Straight sets|Dynamic double progression",
 "Leg Press|Quads|H||3||Straight sets|Dynamic double progression",
 "Hack Squat|Quads|H||3||Straight sets|Dynamic double progression",
 "Cable Side Bend|Abs|I||4||Straight sets|Dynamic double progression",
@@ -1296,11 +1295,11 @@ const PRESETS = [
 "Upper",
 [
 "Cable Shoulder Press|Front Delt|H||3||Straight sets|Dynamic double progression",
-"JM Press|Triceps|H||3||Straight sets|Dynamic double progression",
+"JM Press (Barbell)|Triceps|H||3||Straight sets|Dynamic double progression",
 "Cable Skullcrusher|Triceps|I||3||Straight sets|Dynamic double progression",
-"Underhand Cable Fly|Chest|H||4||Straight sets|Dynamic double progression",
+"Cable Underhand Fly|Chest|H||4||Straight sets|Dynamic double progression",
 "Cable Preacher Curl|Biceps|I||3||Straight sets|Dynamic double progression",
-"Rope Hammer Curl|Biceps|I||3||Straight sets|Dynamic double progression",
+"Cable Rope Hammer Curl|Biceps|I||3||Straight sets|Dynamic double progression",
 "Lat Pulldown|Lats|H||4||Straight sets|Dynamic double progression"
 ]
 ]
@@ -1315,9 +1314,9 @@ const PRESETS = [
 [
 "Workout A",
 [
-"Weighted dip|Chest|S|6-8|2||Top set + back-offs|Double progression",
-"Deadlift|Hams|S|6-8|2||Top set + back-offs|Double progression",
-"Cable row|Upper Back|H|8-10|2||Top set + back-offs|Double progression",
+"Weighted Dip|Chest|S|6-8|2||Top set + back-offs|Double progression",
+"Deadlift (Barbell)|Hams|S|6-8|2||Top set + back-offs|Double progression",
+"Cable Row|Upper Back|H|8-10|2||Top set + back-offs|Double progression",
 "Supinated Pulldown|Lats|H|8-10|2||Top set + back-offs|Double progression",
 "Rear Delt Fly|Rear Delt|I|8-10|2||Top set + back-offs|Double progression",
 "|Triceps|I|8-10|2||Top set + back-offs|Double progression"
@@ -1326,9 +1325,9 @@ const PRESETS = [
 [
 "Workout B",
 [
-"Back Squat|Quads|S|6-8|2||Top set + back-offs|Double progression",
-"Overhead Press|Front Delt|S|6-8|2||Top set + back-offs|Double progression",
-"Weighted chin-up|Lats|S|6-8|2||Top set + back-offs|Double progression",
+"Back Squat (Barbell)|Quads|S|6-8|2||Top set + back-offs|Double progression",
+"Overhead Press (Barbell)|Front Delt|S|6-8|2||Top set + back-offs|Double progression",
+"Weighted Chin Up|Lats|S|6-8|2|2.5|Top set + back-offs|Double progression",
 "Hammer Curl|Biceps|I|8-10|2||Top set + back-offs|Double progression"
 ]
 ]
@@ -1343,29 +1342,29 @@ const PRESETS = [
 [
 "Chest & Back",
 [
-"Bench-Supported Cable Fly|Chest|S|6-10|1||Straight sets|Double progression",
+"Cable Bench-Supported Fly|Chest|S|6-10|1||Straight sets|Double progression",
 "Smith Close-Grip Incline Press|Chest|S|6-10|1||Straight sets|Double progression",
 "Straight Arm Pulldown|Lats|S|6-10|1||Straight sets|Double progression",
 "Supinated Pulldown|Lats|S|6-10|1||Straight sets|Double progression",
-"Seated Neutral Grip Cable Row|Upper Back|S|6-10|1||Straight sets|Double progression"
+"Cable Neutral Grip Seated Row|Upper Back|S|6-10|1||Straight sets|Double progression"
 ]
 ],
 [
 "Legs",
 [
-"Leg Press (low + narrow)|Quads|H|10-15|1||Straight sets|Double progression",
+"Leg Press, Low and Narrow|Quads|H|10-15|1||Straight sets|Double progression",
 "Leg Press|Quads|S|8-12|1||Straight sets|Double progression",
-"Romanian deadlift|Hams|H|10-12|1||Straight sets|Double progression",
+"Romanian Deadlift (Barbell)|Hams|H|10-12|1||Straight sets|Double progression",
 "Calf Raise|Calves|I|15-20|1||Straight sets|Double progression"
 ]
 ],
 [
 "Shoulders & Arms",
 [
-"Incline Smith Overhead Press|Front Delt|S|6-10|1||Straight sets|Double progression",
+"Smith Incline Overhead Press|Front Delt|S|6-10|1||Straight sets|Double progression",
 "Cable Upright Row|Side Delt|H|10-12|1||Straight sets|Double progression",
-"Bayesian cable curl|Biceps|S|6-10|1||Straight sets|Double progression",
-"Overhead cable extension|Triceps|S|6-10|1||Straight sets|Double progression",
+"Cable Bayesian Curl|Biceps|S|6-10|1||Straight sets|Double progression",
+"Cable Overhead Triceps Extension|Triceps|S|6-10|1||Straight sets|Double progression",
 "Cable Crunch|Abs|I|15-25|1||Straight sets|Double progression"
 ]
 ]
@@ -2275,6 +2274,32 @@ function load(){
   catch(e){ storageOK=false; state=defaults(); }
   migrate();
 }
+/* exercise names were harmonised: older saves, backups and synced copies are renamed as they load, so history follows */
+const RENAMES={"Bench Press": "Bench Press (Barbell)", "Close Grip Bench Press": "Close-Grip Bench Press (Barbell)", "Decline Bench Press": "Decline Press (Barbell)", "Incline Bench Press": "Incline Press (Barbell)", "Incline Swiss-bar press": "Incline Press (Swiss Bar)", "Incline Plate Loaded Press": "Incline Press (Leverage)", "Incline machine press": "Incline Press (Machine)", "Incline machine press close grip": "Close-Grip Incline Press (Machine)", "Incline Cable Press": "Cable Incline Press", "Smith Machine Incline Press": "Smith Incline Press", "Smith Machine Bench Press": "Smith Bench Press", "Plate Loaded Chest Press": "Chest Press (Leverage)", "Decline Plate Loaded Chest Press": "Decline Press (Leverage)", "Pin Loaded Chest Press": "Chest Press (Machine)", "Converging chest press": "Converging Chest Press (Machine)", "Pin Loaded Chest Fly": "Chest Fly (Machine)", "Machine fly / pec deck": "Chest Fly (Machine)", "Chest Cable Fly": "Cable Chest Fly", "Bench-Supported Cable Fly": "Cable Bench-Supported Fly", "Underhand Cable Fly": "Cable Underhand Fly", "Seated Dip Machine (Chest Bias)": "Seated Dip, Chest Bias (Machine)", "Seated Dip Machine (Tricep Bias)": "Seated Dip, Triceps Bias (Machine)", "Machine dip": "Dip (Machine)", "Weighted dip": "Weighted Dip", "Weighted chin-up": "Weighted Chin Up", "Pin Loaded Lat Pulldown": "Lat Pulldown (Machine)", "Plate Loaded Lat Pulldown": "Lat Pulldown", "Scissor pulldown": "Scissor Pulldown", "Scissor pulldown (wide grip)": "Wide Grip Scissor Pulldown", "Barbell Row": "Bent-Over Row (Barbell)", "Chest Supported Barbell Row": "Chest-Supported Row (Barbell)", "Chest Supported T-Bar Row": "Chest-Supported T-Bar Row", "Chest-supported row": "Chest-Supported Row", "Pendlay Row": "Pendlay Row (Barbell)", "Cable row": "Cable Row", "Seated Neutral Grip Cable Row": "Cable Neutral Grip Seated Row", "Half Kneeling Cable Row": "Cable Half-Kneeling Row", "Single Arm Cable Row": "Cable Single-Arm Row", "Pin Loaded Row": "Row (Machine)", "Seated Row (Machine)": "Seated Row", "Plate Loaded Row": "Row (Leverage)", "Single Arm Plate Loaded Row": "Single-Arm Row (Leverage)", "Rotary row": "Rotary Row", "Reverse pec deck (mid-trap)": "Reverse Pec Deck, Mid-Trap", "Reverse pec deck": "Reverse Pec Deck", "Rear-delt row": "Rear-Delt Row", "Cable reverse fly": "Reverse Crossover", "Reverse Cable Crossover": "Reverse Crossover", "Overhead Press": "Overhead Press (Barbell)", "Push Press": "Push Press (Barbell)", "Arnold press": "Arnold Press", "Swiss-bar military press": "Military Press (Swiss Bar)", "Smith Machine Press": "Smith Overhead Press", "Incline Smith Overhead Press": "Smith Incline Overhead Press", "Machine shoulder press": "Shoulder Press (Machine)", "Cable lateral raise": "Cable Lateral Raise", "Machine lateral raise": "Lateral Raise (Machine)", "Barbell Upright Row": "Upright Row (Barbell)", "Barbell Curl": "Biceps Curl (Barbell)", "EZ Bar Curl": "Biceps Curl (EZ Bar)", "Machine Bicep Curl": "Biceps Curl (Machine)", "Hammer Curl (Arm Machine)": "Hammer Curl (Machine)", "Swiss Bar Hammer Curl": "Hammer Curl (Swiss Bar)", "Rope Hammer Curl": "Cable Rope Hammer Curl", "Bayesian cable curl": "Cable Bayesian Curl", "Lying Cable Curl": "Cable Lying Curl", "EZ Bar Triceps Extension": "Triceps Extension (EZ Bar)", "Machine Tricep Pushdown": "Triceps Pushdown (Machine)", "Tricep Pushdown": "Cable Triceps Pushdown", "Cable pressdown": "Cable Triceps Pushdown", "Overhead cable extension": "Cable Overhead Triceps Extension", "Overhead Tricep Extension": "Overhead Triceps Extension", "JM Press": "JM Press (Barbell)", "Reverse curl": "Reverse Curl", "Back Squat": "Back Squat (Barbell)", "Front Squat": "Front Squat (Barbell)", "Box Squat": "Box Squat (Barbell)", "Zercher Squat": "Zercher Squat (Barbell)", "Pin Loaded Squat": "Squat (Machine)", "Smith Machine Squat": "Smith Squat", "Smith squat": "Smith Squat", "Leg Press (low + narrow)": "Leg Press, Low and Narrow", "Deadlift": "Deadlift (Barbell)", "Sumo Deadlift": "Sumo Deadlift (Barbell)", "Barbell Stiff Leg Deadlift": "Stiff-Leg Deadlift (Barbell)", "Barbell Romanian Deadlift": "Romanian Deadlift (Barbell)", "Romanian deadlift": "Romanian Deadlift (Barbell)", "Lever Romanian Deadlift": "Romanian Deadlift (Leverage)", "RDL (glute bias)": "Glute-Bias Romanian Deadlift", "Lying leg curl": "Lying Leg Curl", "Barbell Hip Thrust": "Hip Thrust (Barbell)", "Hip thrust": "Hip Thrust (Barbell)", "Adductor machine": "Hip Adduction (Machine)", "Hip Adduction": "Hip Adduction (Machine)", "Leg-press calf raise": "Leg Press Calf Raise", "Standing calf raise": "Standing Calf Raise", "Smith Machine Calf Raise": "Smith Calf Raise", "Machine crunch": "Crunch (Machine)", "Good Morning": "Good Morning (Barbell)", "Weighted hyperextension": "Weighted Hyperextension", "45° hyperextension": "45° Hyperextension"};
+const RENAME_KEY=Object.fromEntries(Object.entries(RENAMES).map(([o,n])=>[normName(o),n]));
+function renameEx(n){ return (n&&RENAME_KEY[normName(n)])||n; }
+const NEW_ROWS=["Seated Row", "Neutral Grip Seated Row", "Supinated Seated Row", "Wide Neutral Grip Seated Row"], DROPPED=["Hip Abduction", "Cable Hip Abduction"];
+function renameExercises(){
+  const first=state.names!==2;
+  if(first&&Object.keys(state.logs||{}).length+(state.programmes||[]).length+(state.blocks||[]).length){
+    try{ if(!localStorage.getItem(KEY+".prenames")) localStorage.setItem(KEY+".prenames",JSON.stringify(state)); }catch(e){}
+  }
+  const plan=pl=>{ for(const s in pl||{}) for(const m in pl[s]) for(const id in pl[s][m]){ const p=pl[s][m][id]; if(p&&p.ex) p.ex=renameEx(p.ex); } };
+  const logs=ls=>{ for(const k in ls||{}) for(const id in (ls[k]&&ls[k].rows)||{}){ const r=ls[k].rows[id]; if(r&&r.ex) r.ex=renameEx(r.ex); } };
+  /* maps keyed by exercise; when two names merge and both have a value, pick() chooses */
+  const keyed=(o,pick)=>{ for(const k of Object.keys(o||{})){ const n=RENAME_KEY[k]; if(!n) continue; const nk=normName(n); if(nk===k) continue; o[nk]=nk in o?pick(o[nk],o[k]):o[k]; delete o[k]; } };
+  const lower=(a,b)=>parseFloat(b)<parseFloat(a)?b:a;
+  plan(state.plan); logs(state.logs); keyed(state.exMeta,a=>a);
+  for(const pg of state.programmes||[]) plan(pg.plan);
+  for(const b of state.blocks||[]){ plan(b.plan); logs(b.logs); }
+  if(state.block) keyed(state.block.orm,lower);
+  if(state.trendEx) state.trendEx=renameEx(state.trendEx);
+  const lib=state.library||{};
+  for(const g in lib){ const seen=new Set(); lib[g]=lib[g].map(renameEx).filter(e=>{ const k=normName(e); if(seen.has(k)||DROPPED.includes(e)) return false; seen.add(k); return true; }); }
+  if(first){ const rows=lib["Upper Back"]; if(rows) for(const e of NEW_ROWS) if(!rows.includes(e)) rows.push(e); }
+  for(const g in lib) lib[g].sort();
+  state.names=2;
+}
 function migrate(){
   /* the library moved from Train to Plan */
   if(state.trainSub==="styles"||state.trainSub==="models") state.libSub=state.trainSub;
@@ -2333,6 +2358,7 @@ function migrate(){
     if(!slot.model) slot.model="Dynamic double progression";
   }
   normPlan(state.plan); for(const pg of state.programmes) normPlan(pg.plan);
+  renameExercises();
   // logs used to store one weight per exercise plus a rep count per set; they now hold weight, reps and RPE per set
   for(const k in state.logs){
     const parts=k.split("-"); if(parts.length!==3) continue;
@@ -4143,10 +4169,10 @@ function wire(){
     $("#macimport").addEventListener("click",()=>doMac($("#macbox").value));
     $("#macfile").addEventListener("change",e=>{ const f=e.target.files[0]; if(!f) return; f.text().then(doMac); });
     $("#ormimport").addEventListener("click",()=>{
-      const ALIAS={"squat":["Back Squat"],"romaniandeadlift":["Barbell Romanian Deadlift"],"bentoverrow":["Barbell Row"],"legpress":["Leg Press Low & Close","Leg Press High & Wide","Leg Press - Iron Records"],"overheadpress":["Overhead Press","Military Press"]};
+      const ALIAS={"squat":["Back Squat (Barbell)"],"romaniandeadlift":["Romanian Deadlift (Barbell)"],"bentoverrow":["Bent-Over Row (Barbell)"],"legpress":["Leg Press Low & Close","Leg Press High & Wide","Leg Press - Iron Records"],"overheadpress":["Overhead Press (Barbell)","Military Press"]};
       if(!state.block.orm) state.block.orm={}; let n=0;
       $("#ormbox").value.split(/\n/).forEach(line=>{ const m=line.trim().match(/^(.*?)[\s:=,\t]+(\d+(?:[.,]\d+)?)\s*(?:kg)?$/i); if(!m) return; const nm=m[1].trim(), kg=parseFloat(m[2].replace(",",".")); if(!nm||!(kg>0)) return;
-        [nm].concat(ALIAS[normName(nm)]||[]).forEach(x=>{ state.block.orm[normName(x)]=kg; }); n++; });
+        [renameEx(nm)].concat(ALIAS[normName(nm)]||[]).forEach(x=>{ state.block.orm[normName(x)]=kg; }); n++; });
       if(!n){ toast("Nothing recognised — use one line per exercise, like: Squat 106"); return; }
       $("#ormbox").value=""; save(); toast(n+" one rep maxes imported");
     });
