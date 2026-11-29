@@ -221,6 +221,7 @@ body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-in
 .setsel{flex:0 0 76px}
 .styletip{margin-top:6px; font-size:12px; color:var(--muted); line-height:1.35}
 .srs{display:flex; flex-wrap:wrap; gap:6px; min-width:0}
+.repsbar{margin-top:10px; padding:9px 10px; border-radius:10px; background:var(--card2); font-size:14px} .repsbar b{font-size:20px} .repsbar span{float:right; color:var(--muted); font-size:13px; padding-top:5px} .repsbar i{display:block; clear:both; height:7px; margin-top:6px; border-radius:99px; background:var(--line); overflow:hidden} .repsbar u{display:block; height:100%; background:var(--accent-fill)} .repsbar.done span{color:var(--good); font-weight:700} .repsbar.done u{background:var(--good)}
 .rrange{display:flex; align-items:center; gap:8px; font-size:14px; color:var(--muted)} .fld .rrange select{width:84px; min-height:44px; font-size:16px}
 .rp{display:block; width:70px} .rp input{padding-left:6px; padding-right:6px; text-align:center} .rp span{display:block; font-size:10px; color:var(--muted); text-align:center; margin-bottom:1px}
 .lensel{width:auto; min-width:0; padding-right:26px}
@@ -574,10 +575,11 @@ const LIB_DEFAULT = {
 };
 const OLD_MAP = {"Push":"Chest","Pull":"Upper Back","Hinge":"Hams","Squat":"Quads","Lunge":"Quads","Carry":"Forearms","Accessory":"Biceps","Core":"Abs","Back":"Upper Back","Shoulders":"Front Delt","Arms":"Biceps","Hams & Glutes":"Hams","Carry & Conditioning":"Forearms"};
 /* one list of methods. Each sets both the set layout (style) and how the weight goes up (model). */
-const WAVE="Wave loading (Helms)", DOUBLE="Dynamic double progression", TOTAL="Total-rep target";
+const WAVE="Wave loading (Helms)", DOUBLE="Dynamic double progression", TOTAL="Total-rep target", REPS="Total reps goal", REPS_STYLE="Total reps";
 const METHODS=[
   {id:"Wave loading",style:"Straight sets",model:WAVE,desc:"Eric Helms’ three-week wave for compound lifts. Each week adds your weight jump and takes 1 rep off every set (2 reps for an 8-12 range): 8-12 runs 12, 10, 8 and 3-5 runs 5, 4, 3. The next wave starts one jump above the last wave’s week 1. If you miss reps, the weight is held instead of added. For compound lifts only, in the 3-5, 4-6, 5-7, 6-8 or 8-12 range.",tip:""},
   {id:"Double progression",style:"Straight sets",model:DOUBLE,desc:"Straight sets in a rep range. Each set moves up on its own: reach the top of the range at or under the target RPE and that set gets the weight jump next time. During the workout the app also advises the next set from the reps and RPE you just logged.",tip:"Each set gets the weight jump once it reaches the top of its range."},
+  {id:"Total reps",style:REPS_STYLE,model:REPS,desc:"A rep target, such as 100 chin-ups or dips, done in as many sets as you need. The app keeps a running total. Reach the target in your set limit or fewer and it adds the weight jump next time, or takes it off the assistance on an assisted machine.",tip:""},
   {id:"Top set + back-offs",style:"Top set + back-offs",model:DOUBLE,desc:"One heavy top set, then about 10% less weight for the later sets with more reps. The weight goes up when the top set reaches the top of its range.",tip:"Set 1 is the heavy top set; later sets use about 10% less weight for more reps. Add weight when the top set reaches the top of its range."},
   {id:"Rest-pause",style:"Rest-pause",model:TOTAL,desc:"A main set, then 2 mini-sets of 3-5 reps at the same weight after 15-25 s rest. The weight goes up once your total reps reach the target. Stable machines and isolations only.",tip:"Set 1 is the main set; rest 15-25 s before each mini-set at the same weight. Add weight once your total reps reach the target."},
   {id:"Myo-reps",style:"Myo-reps",model:TOTAL,desc:"A higher-rep activation set, then mini-sets of 3-5 reps with 15-20 s rest. Stop when reps drop. The weight goes up once your total reps reach the target.",tip:"Set 1 is the activation set; rest 15-20 s before each mini-set and stop when reps drop. Add weight once your total reps reach the target."}
@@ -627,7 +629,7 @@ function setSlotRange(p,range){
 }
 /* picking an exercise fills in its range and method */
 function applyExercise(p){
-  if(!p.ex||(p.pw&&p.pw.length)) return;
+  if(!p.ex||(p.pw&&p.pw.length)||p.style===REPS_STYLE) return;
   const t=typeOf(p.ex,p.grp), range=rangeOf(p.ex,p.grp);
   if(!range){ if(p.model===WAVE&&!canWave(p.ex,p.grp)) setMethod(p,METHODS[1]); return; }
   if((p.style==="Rest-pause"||p.style==="Myo-reps")&&p.setsBase) p.sets=p.setsBase;
@@ -655,6 +657,44 @@ function uid(){ return Math.random().toString(36).slice(2,9); }
 function clone(o){ return JSON.parse(JSON.stringify(o)); }
 const PRESET_GROUPS = [["lifto", "From your Liftosaur"], ["plans", "Saved plans from your spreadsheet"], ["tmpl", "Muscle templates (you pick the exercises)"]];
 const PRESETS = [
+{
+"id": "monolith-wave",
+"group": "lifto",
+"name": "Building the Monolith – Wave",
+"weeks": 6,
+"note": "Your 3-day Liftosaur Monolith without the lighter build-up sets. Main lifts use wave loading instead of percentages. Chin-ups (as underhand pulldowns, 100) and dips (150) are total-rep targets: take as many sets as you need. The volume day keeps 1 × 20 squats, 10 × 5 close-grip presses and 5 × 5 pull-ups at fixed reps. Deload only when needed.",
+"days": [
+[
+"Squat and close-grip press",
+[
+"Belt Squat|Quads|H|6-8|5|2.5||Wave loading (Helms)",
+"Incline machine press close grip|Chest|H|6-8|3|2.5||Wave loading (Helms)",
+"Supinated Pulldown|Lats|H|100|5|2.5|Total reps|",
+"Machine dip|Triceps|H|150|5|2.5|Total reps|",
+"Cable reverse fly|Rear Delt|I|15-20|5|1.25|Straight sets|Double progression"
+]
+],
+[
+"Romanian deadlift and incline",
+[
+"Lever Romanian Deadlift|Hams|H|6-8|3|2.5||Wave loading (Helms)",
+"Incline machine press|Chest|H|6-8|5|2.5||Wave loading (Helms)",
+"Cable row|Upper Back|H|10-20|5|2.5|Straight sets|Double progression",
+"Cable Hammer Curl|Biceps|I|15-20|5|1.25|Straight sets|Double progression"
+]
+],
+[
+"Volume",
+[
+"Belt Squat|Quads|H|20|1|2.5|Straight sets|Double progression",
+"Incline machine press close grip|Chest|H|5|10|2.5|Straight sets|Double progression",
+"Pull Up|Lats|H|5|5|2.5|Straight sets|Double progression",
+"Cable reverse fly|Rear Delt|I|15-20|5|1.25|Straight sets|Double progression",
+"Shrug|Upper Back|I|15-20|5|1.25|Straight sets|Double progression"
+]
+]
+]
+},
 {
 "id": "helms-int",
 "group": "plans",
@@ -2424,7 +2464,7 @@ function overviewHTML(plan,names){
     const rows=SLOTS.map(sl=>{
       const p=plan[s]&&plan[s][1]&&plan[s][1][sl.id]; if(!p||!(p.ex||MUSCLES.includes(p.grp))) return "";
       const rx=rxFor(s,1,1,sl.id,plan), main=exMain(p.ex,p.grp);
-      return `<li class="ovrow">${thumbBtn(p.ex,p.grp)}<div class="ovtxt"><b>${esc(p.ex||"Choose a "+main.toLowerCase()+" exercise")}</b><span>${esc(main)}</span></div><div class="ovsets num">${rx.sets} × ${esc(rx.reps)}</div></li>`;
+      return `<li class="ovrow">${thumbBtn(p.ex,p.grp)}<div class="ovtxt"><b>${esc(p.ex||"Choose a "+main.toLowerCase()+" exercise")}</b><span>${esc(main)}</span></div><div class="ovsets num">${rx.total?rx.total+" reps":rx.sets+" × "+esc(rx.reps)}</div></li>`;
     }).join("");
     return rows?`<section class="ovday"><h4 class="disp">${s}${names&&names[i]?" · "+esc(names[i]):""}</h4><ul>${rows}</ul></section>`:"";
   }).join("");
@@ -2480,8 +2520,30 @@ const fullSets=p=>parseInt(p.sets)>0?parseInt(p.sets):3;
 function pack(sr,rpe,rest,extra){ const u=[...new Set(sr)]; return Object.assign({sets:sr.length, sr, reps:u.length===1?u[0]:u.join(" / "), rpe, rest, showRpe:true},extra); }
 const restFor=p=>p.tier==="PRIM"?"1-3":"1-2";
 function waveRx(p,pos,rpe){ return pack(setReps(p,fullSets(p)).map(r=>waveReps(r,pos)),rpe,restFor(p),{wave:pos}); }
+/* total reps: a target for the exercise; p.sets is the set limit that earns the next weight jump */
+const isReps=p=>p.style===REPS_STYLE&&!(p.pw&&p.pw.length);
+const totalGoal=p=>parseInt(p.total)>0?parseInt(p.total):50;
+function repsRx(goal,cap,rpe,rest,extra){ return pack(Array(cap).fill(String(Math.ceil(goal/cap))),rpe,rest,Object.assign({total:goal},extra)); }
+const rxText=rx=>rx.total?rx.total+" total reps":rx.sets+" × "+rx.reps;
+/* rows shown on Train: a total-reps exercise keeps offering another set until the target is met */
+function rowCount(rx,rl){
+  const extra=(rl&&rl.extra)||0; if(!rx.total) return rx.sets+extra;
+  let last=-1,tot=0; ((rl&&rl.sets)||[]).forEach((x,i)=>{ if(okSet(x)){ last=i; tot+=x.r; } });
+  return (tot>=rx.total?last+1:Math.max(rx.sets,last+2))+extra;
+}
+/* sets that make the exercise complete, for session progress */
+function setsNeed(rx,rl){
+  if(!rx.total) return rx.sets+((rl&&rl.extra)||0);
+  const ok=((rl&&rl.sets)||[]).filter(okSet), tot=ok.reduce((a,x)=>a+x.r,0);
+  return tot>=rx.total?ok.length:Math.max(rx.sets+((rl&&rl.extra)||0),ok.length+1);
+}
+function repsBar(rx,rl){
+  const ok=((rl&&rl.sets)||[]).filter(okSet), tot=ok.reduce((a,x)=>a+x.r,0), left=rx.total-tot, n=ok.length+" set"+(ok.length===1?"":"s");
+  return `<div class="repsbar${left>0?"":" done"}" role="status"><div><b class="num">${tot} / ${rx.total}</b> reps <span>${left>0?left+" to go · "+n:"Target reached in "+n}</span></div><i><u style="width:${Math.min(100,tot/rx.total*100)}%"></u></i></div>`;
+}
 /* a deload cuts the sets by a third and uses the lowest reps; effort is not a target that week */
 function deloadRx(p){
+  if(isReps(p)) return repsRx(Math.max(5,Math.round(totalGoal(p)*2/15)*5),Math.max(1,Math.round(fullSets(p)*2/3)),null,restFor(p),{showRpe:false,deload:true});
   const full=fullSets(p), n=Math.max(1,Math.round(full*2/3));
   const sr=setReps(p,full).slice(0,n).map(r=>isWave(p)?waveReps(r,3):String(repRange(r)[0]));
   return pack(sr,null,restFor(p),{showRpe:false,deload:true});
@@ -2493,6 +2555,7 @@ function rxFor(sess,m,w,slot,plan){
   const live=!plan||plan===state.plan, abs=absWeek(m,w);
   if(live&&isDeload(abs)) return deloadRx(p);
   const ex=live?exAt(sess,m,w,slot):p.ex, rpe=rpeFor(ex,p.tier,ex===p.ex?p.grp:"");
+  if(isReps(p)) return repsRx(totalGoal(p),fullSets(p),rpe,restFor(p));
   if(isWave(p)){
     if(ex!==p.ex&&!canWave(ex)) return pack(setReps({reps:rangeOf(ex)||p.reps},fullSets(p)),rpe,restFor(p));
     return waveRx(p,wavePos(abs,live).pos,rpe);
@@ -2512,7 +2575,7 @@ function clampPos(){
 function anchorIdx(style,n){ return style==="Ascending pyramid"?n-1:0; }
 const fmtR=(a,b)=>a===b?String(a):a+"-"+b;
 function shiftR(r,d){ const [a,b]=repRange(r); return fmtR(Math.min(a+d,19),Math.min(b+d,20)); }
-function styleN(style,cur){ const c=parseInt(cur)||3; return style==="Rest-pause"?3:style==="Myo-reps"?5:(style==="Top set + back-offs"?Math.max(c,3):c); }
+function styleN(style,cur){ const c=parseInt(cur)||3; if(style===REPS_STYLE) return 5; return style==="Rest-pause"?3:style==="Myo-reps"?5:(style==="Top set + back-offs"?Math.max(c,3):c); }
 function styleReps(style,base,n){
   const [lo,hi]=repRange(base);
   return Array.from({length:n},(_,i)=>{
@@ -2545,7 +2608,7 @@ function sessionStatus(m,w,s){
   let need=0,done=0,vol=0;
   for(const sl of assigned){
     const rl=rowLog(m,w,s,sl.id,false);
-    need+=rxFor(s,m,w,sl.id).sets+((rl&&rl.extra)||0);
+    need+=setsNeed(rxFor(s,m,w,sl.id),rl);
     if(rl&&rl.sets) for(const x of rl.sets) if(okSet(x)){ done++; vol+=(parseFloat(x.w)||0)*x.r; }
   }
   return {pct:need?Math.min(1,done/need):0,total:need,doneSets:done,volume:vol};
@@ -2633,7 +2696,7 @@ function workSessions(m,w,s,slot){
 const topWeight=h=>Math.max(...h.oks.map(x=>parseFloat(x.w)||0));
 /* deload: the lightest weight of the last three sessions */
 function deloadProgress(m,w,s,slot){
-  const rx=rxFor(s,m,w,slot), scheme=rx.sets+" × "+rx.reps, last=workSessions(m,w,s,slot).slice(0,3).reverse();
+  const rx=rxFor(s,m,w,slot), scheme=rxText(rx), last=workSessions(m,w,s,slot).slice(0,3).reverse();
   if(!last.length) return {ref:null,up:false,delta:()=>0,msg:"Deload: "+scheme+" with an easy weight"};
   const light=last.reduce((a,h)=>topWeight(h)<topWeight(a)?h:a);
   return {ref:light,up:true,delta:()=>0,msg:"Deload: "+scheme+" at your lightest weight from the last "+(last.length>1?last.length+" sessions":"session")};
@@ -2673,7 +2736,14 @@ function progressFor(m,w,s,slot){
   const allMin=full&&ls.sets.every((x,i)=>!okSet(x)||x.r>=rg(i)[0]);
   const jump="+"+fmtKg(inc)+" kg";
   let res;
-  if(model===TOTAL){
+  if(model===REPS){
+    const goal=rx.total||totalGoal(p), cap=parseInt(slotPlan(s,m,slot).sets)>0?parseInt(slotPlan(s,m,slot).sets):3;
+    let tot=0,used=0; for(const x of oks){ if(tot>=goal) break; tot+=x.r; used++; }
+    const assisted=/assist/i.test(exAt(s,m,w,slot)), sets=n=>n+" set"+(n===1?"":"s");
+    res=tot<goal?{up:false,msg:`${tot}/${goal} reps last time. Keep the load and finish the target.`}
+      :(used<=cap?{up:true,delta:()=>assisted?-inc:inc,msg:`${goal} reps in ${sets(used)} → ${assisted?fmtKg(inc)+" kg less assistance":jump}`}
+        :{up:false,msg:`${goal} reps took ${sets(used)}. Keep the load until you do it in ${cap} or fewer.`});
+  }else if(model===TOTAL){
     const goal=tops.reduce((a,t)=>a+t,0), tot=oks.reduce((a,x)=>a+x.r,0);
     res=(tot>=goal&&allMin)?{up:true,delta:()=>inc,msg:`Total ${tot}/${goal} reached → ${jump}`}:{up:false,msg:`Total last time ${tot}/${goal} — beat it at the same load.`};
   }else{
@@ -2694,7 +2764,8 @@ function progressFor(m,w,s,slot){
 function suggestW(m,w,s,slot,i){
   const p=slotPlan(s,m,slot), rx=rxFor(s,m,w,slot), rl=rowLog(m,w,s,slot,false);
   if(rx.pct){ const v=pctW(p,absWeek(m,w),rx.pct[Math.min(i,rx.pct.length-1)]); return v==null?null:{v:fmtKg(v),up:false}; }
-  const n=rx.sets+((rl&&rl.extra)||0), style=p.style||"Straight sets";
+  const n=rowCount(rx,rl), style=p.style||"Straight sets";
+  if(rx.total&&rl&&rl.sets) for(let j=Math.min(i,rl.sets.length)-1;j>=0;j--){ const x=rl.sets[j]; if(x&&x.w!==""&&x.w!=null) return {v:String(x.w),up:false}; }
   const has=x=>x&&x.w!==""&&x.w!=null&&!isNaN(parseFloat(x.w));
   const shaped=styleMult(style,0,n)!==null, ref=style==="Ascending pyramid"?n-1:0;
   if(!shaped){
@@ -2704,7 +2775,7 @@ function suggestW(m,w,s,slot,i){
     return {v:fmtKg(roundW(parseFloat(rl.sets[ref].w)*styleMult(style,i,n)/styleMult(style,ref,n))),up:false};
   }
   const pr=progressFor(m,w,s,slot), ls=pr.ref; if(!ls) return null;
-  const pick=k=>okSet(ls.sets[k])?ls.sets[k]:ls.oks[ls.oks.length-1];
+  const pick=k=>(ls.sets[k]&&okSet(ls.sets[k]))?ls.sets[k]:ls.oks[ls.oks.length-1];
   const k0=shaped?ref:i, base=parseFloat(pick(k0).w); if(isNaN(base)) return null;
   const d=pr.delta(k0);
   if(!shaped) return {v:fmtKg(base+d),up:d>0};
@@ -2730,7 +2801,7 @@ function blockStats(plan,logs){
     for(const sl of SLOTS){
       const p=plan[s]&&plan[s][m]&&plan[s][m][sl.id]; if(!p||!p.ex) continue; any=true;
       const rl=L&&L.rows&&L.rows[sl.id];
-      need+=rxFor(s,m,w,sl.id,plan).sets+((rl&&rl.extra)||0);
+      need+=setsNeed(rxFor(s,m,w,sl.id,plan),rl);
       if(rl&&Array.isArray(rl.sets)) for(const x of rl.sets) if(okSet(x)){ done++; st.sets++; st.volume+=(parseFloat(x.w)||0)*x.r; const mu=muscleOf(p)||"Other"; st.muscles[mu]=(st.muscles[mu]||0)+1; }
     }
     if(any){ st.planned++; if(need&&done>=need) st.sessions++; }
@@ -3067,7 +3138,7 @@ function trainHTML(){
     if(!p.ex) continue;
     const rx=rxFor(s,m,w,sl.id);
     const rl=rowLog(m,w,s,sl.id,false)||{sets:[],note:"",extra:0};
-    const n=rx.sets+(rl.extra||0);
+    const n=rowCount(rx,rl);
     const ls=lastSession(m,w,s,sl.id,p.ex);
     const act=(i,f)=>(entry&&entry.slot===sl.id&&entry.i===i&&entry.field===f)?" act":"";
     let rows="";
@@ -3079,16 +3150,16 @@ function trainHTML(){
       hint=`<div class="ormrow${orm==null?" need":""}"><span>${orm==null?"Your 1RM":"1RM"}</span><input class="num" inputmode="decimal" data-orm="${sl.id}" value="${orm==null?"":fmtKg(orm)}" placeholder="kg" aria-label="1RM for ${esc(p.ex)}"><span>kg${bmp?` <b>+${fmtKg(bmp)}</b>`:""}</span><span class="ormpct num">${fmtKg(lo)}${hi>lo?"–"+fmtKg(hi):""}% this week</span></div>`;
     }
     if(pr.msg) hint=pr.up?`<button class="hintbtn" data-usesug="${sl.id}">↑ ${esc(pr.msg)} · <b>Use suggested weights</b></button>`:`<div class="modelnote">${esc(pr.msg)}</div>`;
-    if(!pwOn&&p.style&&p.style!=="Straight sets") hint=`<div class="modelnote"><b>${esc(p.style)}</b></div>`+hint;
+    if(!pwOn&&!rx.total&&p.style&&p.style!=="Straight sets") hint=`<div class="modelnote"><b>${esc(p.style)}</b></div>`+hint;
     for(let i=0;i<n;i++){
       const x=(rl.sets&&rl.sets[i])||{r:null,w:"",rpe:null,ok:false};
       const ok=okSet(x), wEmpty=(x.w===""||x.w==null);
       const sg=(!ok&&wEmpty)?suggestW(m,w,s,sl.id,i):null;
-      const [bot,top]=rangeAt(rx,i), q=ok?(x.r>=top?"hi":(x.r<=bot?"lo":"mid")):"";
+      const [bot,top]=rangeAt(rx,i), q=ok?(rx.total?"mid":(x.r>=top?"hi":(x.r<=bot?"lo":"mid"))):"";
       rows+=`<div class="srow ${q}">
         <span class="snum num">${i+1}</span>
         <span class="sprev num">${rx.pct?`<b>${fmtKg(rx.pct[Math.min(i,rx.pct.length-1)])}%</b>${ls?`<small>${esc(prevText(ls,i))}</small>`:""}`:esc(prevText(ls,i))}</span>
-        <button class="fcell num${x.r>0?"":" ph"}${act(i,"r")}" data-cell="${sl.id}|${i}|r" aria-label="Set ${i+1} reps">${x.r>0?x.r:(/\+/.test(repAt(rx,i))?repAt(rx,i):top)}</button>
+        <button class="fcell num${x.r>0?"":" ph"}${act(i,"r")}" data-cell="${sl.id}|${i}|r" aria-label="Set ${i+1} reps">${x.r>0?x.r:(rx.total?"–":(/\+/.test(repAt(rx,i))?repAt(rx,i):top))}</button>
         <button class="fcell num${wEmpty?" ph":""}${(sg&&sg.up)?" up":""}${(sg&&sg.dn)?" dn":""}${act(i,"w")}" data-cell="${sl.id}|${i}|w" aria-label="Set ${i+1} weight in kg">${esc(wEmpty?(sg?sg.v:""):x.w)}</button>
         <button class="fcell rpec num${x.rpe?" has":""}${act(i,"rpe")}" data-cell="${sl.id}|${i}|rpe" ${x.rpe?`style="--c:${rpeVar(x.rpe)}"`:""} aria-label="Set ${i+1} RPE">${x.rpe?fmtKg(x.rpe):"RPE"}</button>
         <button class="scheck ${q}" data-check="${sl.id}|${i}" aria-pressed="${ok}" aria-label="Set ${i+1}: ${ok?"done, "+x.r+" reps":"mark as done"}">${CHECK_SVG}</button>
@@ -3100,11 +3171,12 @@ function trainHTML(){
         <div class="exinfo">
           <div class="tier ${p.tier} disp"><span class="plate"></span>${TIER_NAME[p.tier]}${p.grp?" · "+esc(p.grp):""}</div>
           <div class="exname">${esc(p.ex)}</div>
-          <div class="rx num">${rx.sets} × ${esc(rx.reps)} reps${rx.showRpe?" · RPE <b>"+rx.rpe+"</b>":""}${rx.pct?" · % of 1RM":""}</div>
+          <div class="rx num">${rx.total?rx.total+" total reps · aim for "+rx.sets+" sets or fewer":rx.sets+" × "+esc(rx.reps)+" reps"}${rx.showRpe?" · RPE <b>"+rx.rpe+"</b>":""}${rx.pct?" · % of 1RM":""}</div>
         </div>
         <button class="swbtn" data-switch="${sl.id}" aria-label="Switch exercise for ${esc(p.ex)}">⇄ Switch</button><label class="restchip">${TIMER_SVG}<select data-rest="${sl.id}" aria-label="Rest timer for ${esc(p.ex)}">${REST_OPTS.map(([v,l])=>`<option value="${v}" ${v===restOf(p)?"selected":""}>${l}</option>`).join("")}</select></label>
       </div>
       ${hint}
+      ${rx.total?repsBar(rx,rl):""}
       <div class="stable">
         <div class="shead"><span>Set</span><span>Previous</span><span>Reps</span><span>KG</span><span>RPE</span><span></span></div>
         ${rows}
@@ -3202,12 +3274,13 @@ function nextField(){
   if(!entry) return;
   const {m,w,s}=state.pos, order=["r","w","rpe"], k=order.indexOf(entry.field);
   if(k<2) return setEntryField(order[k+1]);
-  const n=rxFor(s,m,w,entry.slot).sets+((rowLog(m,w,s,entry.slot,false)||{}).extra||0);
+  const n=rowCount(rxFor(s,m,w,entry.slot),rowLog(m,w,s,entry.slot,false));
   if(entry.i+1<n) openEntry(entry.slot,entry.i+1,"r"); else closeEntry();
 }
 function completeSet(slot,i){
   const {m,w,s}=state.pos, p=slotPlan(s,m,slot), top=rangeAt(rxFor(s,m,w,slot),i)[1];
   const st=setAt(m,w,s,slot,i,true);
+  if(!(st.r>0)&&rxFor(s,m,w,slot).total){ toast("Enter the reps for set "+(i+1)); openEntry(slot,i,"r"); return false; }
   if(!(st.r>0)) st.r=top;
   let wv=parseFloat(st.w);
   if(isNaN(wv)){ const sg=suggestW(m,w,s,slot,i); if(sg) wv=parseFloat(sg.v); }
@@ -3299,6 +3372,7 @@ function slotFromLine(line,P){
   const j=jump!==""?parseFloat(jump):(BODYWEIGHT.test(ex)?0:(tier==="SUPP"?1.25:2.5));
   const slot={ex,grp,tier,orm:"",reps:reps!==""?String(reps):d.reps,sets:sets!==""?parseInt(sets):"",prog:j,style:style||P.style||"Straight sets",model:model||P.model||"Dynamic double progression"};
   setMethod(slot,methodOf(slot));
+  if(slot.style===REPS_STYLE){ slot.total=parseInt(reps)||100; slot.reps=d.reps; }
   if(pct){ slot.pw=parsePw(pct); slot.pwCycle=!!P.cycle; if(bump){ const [ev,kg]=bump.split(":"); slot.every=+ev; slot.bump=+kg; } slot.rest=180; }
   return slot;
 }
@@ -3408,6 +3482,11 @@ function waveSel(p,k){
   const ch=waveChoices(p.ex,p.grp), cur=slotRange(p);
   return `<select data-wrange="${k}" aria-label="Wave range">${ch.includes(cur)?"":`<option value="" selected disabled>${esc(cur||"Mixed")} reps</option>`}${ch.map(r=>`<option value="${r}"${r===cur?" selected":""}>${r} reps</option>`).join("")}</select>`;
 }
+function totalSel(p,k){
+  const cur=totalGoal(p), vals=[...new Set(Array.from({length:40},(_,i)=>(i+1)*5).concat(cur))].sort((a,b)=>a-b);
+  return `<div class="rrange"><select data-ptotal="${k}" aria-label="Total reps target">${vals.map(n=>`<option${n===cur?" selected":""}>${n}</option>`).join("")}</select><span>reps in total</span></div>`;
+}
+function repsTip(p){ return "Do "+totalGoal(p)+" reps in "+fullSets(p)+" sets or fewer to earn the weight jump (less assistance on an assisted machine). If it takes more sets, finish the target and keep the load."; }
 /* double progression: one rep range for every set */
 function rangeSel(p,k){
   const cur=slotRange(p), mixed=!cur, [lo,hi]=mixed?[0,0]:repRange(cur), top=Math.max(30,hi);
@@ -3467,9 +3546,9 @@ function planHTML(){
           <div class="fields">
             ${fld("Muscle",grpSel,"m5")}${fld("Exercise",exSel,"m7")}
             ${isPw?pwTableHTML(s,mm,sl.id,k)
-            :`${fld("Sets",setsSel,"m4")}${fld("Method",methodSel,"m8")}
-            <div class="fld wide"><span class="fl">${isWave(p)?"Wave range":(method.id==="Double progression"?"Rep range":"Reps per set")}</span>${isWave(p)?waveSel(p,k):(method.id==="Double progression"?rangeSel(p,k):`<div class="srs">${repIns}</div>`)}${p.ex?`<div class="guide">${esc(guideText(p))}</div>`:""}${waveIssue(p)?`<div class="wavewarn" role="alert">${esc(waveIssue(p))}</div>`:""}</div>
-            ${fld("Weight jump",progSel,"m4")}<div class="fld m8 styletip" ${isWave(p)?`data-wavetip="${k}"`:""}>${isWave(p)?waveTip(s,mm,sl.id):esc(method.tip)}</div>`}
+            :`${fld(isReps(p)?"Set limit":"Sets",setsSel,"m4")}${fld("Method",methodSel,"m8")}
+            <div class="fld wide"><span class="fl">${isWave(p)?"Wave range":(isReps(p)?"Total reps":(method.id==="Double progression"?"Rep range":"Reps per set"))}</span>${isWave(p)?waveSel(p,k):(isReps(p)?totalSel(p,k):(method.id==="Double progression"?rangeSel(p,k):`<div class="srs">${repIns}</div>`))}${p.ex?`<div class="guide">${esc(isReps(p)?"Target RPE "+rpeFor(p.ex,p.tier,p.grp):guideText(p))}</div>`:""}${waveIssue(p)?`<div class="wavewarn" role="alert">${esc(waveIssue(p))}</div>`:""}</div>
+            ${fld("Weight jump",progSel,"m4")}<div class="fld m8 styletip" ${isWave(p)?`data-wavetip="${k}"`:""}>${isWave(p)?waveTip(s,mm,sl.id):esc(isReps(p)?repsTip(p):method.tip)}</div>`}
           </div>
         </div>`;
       });
@@ -3878,7 +3957,8 @@ function wireExtra(v){
     const [s,mth,slot]=sel.dataset.method.split("|"), p=state.plan[s][mth][slot], x=METHODS.find(y=>y.id===sel.value), old=p.style||"Straight sets";
     if(!x) return;
     if(old!==x.style){
-      const n0=parseInt(p.sets)||3, base=p.base||setReps(p,n0)[0], forced=y=>y==="Rest-pause"||y==="Myo-reps";
+      const n0=parseInt(p.sets)||3, base=p.base||setReps(p,n0)[0], forced=y=>y==="Rest-pause"||y==="Myo-reps"||y===REPS_STYLE;
+      if(x.style===REPS_STYLE&&!(parseInt(p.total)>0)) p.total=Math.min(200,Math.max(25,repRange(base)[1]*5));
       p.base=base;
       if(forced(x.style)&&!forced(old)) p.setsBase=n0;
       const n=styleN(x.style,(!forced(x.style)&&forced(old)&&p.setsBase)?p.setsBase:p.sets); p.sets=n;
@@ -3891,7 +3971,7 @@ function wireExtra(v){
       if(!p.prog||+p.prog===2) p.prog=2.5;
     }
     save(); rerender();
-    if(old!==x.style&&x.style!=="Straight sets") toast("Reps set to suit "+x.id+" — edit any box");
+    if(old!==x.style&&x.style!=="Straight sets"&&x.style!==REPS_STYLE) toast("Reps set to suit "+x.id+" — edit any box");
   }));
   v.querySelectorAll("[data-rlo],[data-rhi]").forEach(sel=>sel.addEventListener("change",()=>{
     const isLo=sel.hasAttribute("data-rlo"), k=isLo?sel.dataset.rlo:sel.dataset.rhi, [s,mth,slot]=k.split("|"), p=state.plan[s][mth][slot], box=sel.closest(".rrange"), n=+sel.value;
@@ -3909,6 +3989,7 @@ function wireExtra(v){
     if(!p.ex) return removeSlot(s,m,id);
     confirmDlg(`Remove “${p.ex}” from Session ${s}${MONTHS()>1?", Month "+m:""}?`+(n?` It has ${n} logged set${n===1?"":"s"} this month. They stay saved, but drop out of this block’s set totals.`:""),"Remove",()=>removeSlot(s,m,id));
   }));
+  v.querySelectorAll("[data-ptotal]").forEach(sel=>sel.addEventListener("change",()=>{ const [s,mth,slot]=sel.dataset.ptotal.split("|"); state.plan[s][mth][slot].total=+sel.value; save(); rerender(); }));
   v.querySelectorAll("[data-wrange]").forEach(sel=>sel.addEventListener("change",()=>{ const [s,mth,slot]=sel.dataset.wrange.split("|"); setSlotRange(state.plan[s][mth][slot],sel.value); save(); rerender(); }));
   v.querySelectorAll("[data-ledit]").forEach(b=>b.addEventListener("click",()=>{ const [k,i]=b.dataset.ledit.split("|"); exEditDlg(state.library[k][+i],k); }));
   v.querySelectorAll("[data-vsel]").forEach(seg=>seg.addEventListener("click",e=>{ const b=e.target.closest("button[data-v]"); if(!b) return; state.volSel[seg.dataset.vsel]=+b.dataset.v; save(); render(); }));
@@ -3979,14 +4060,14 @@ function wire(){
     v.querySelectorAll("[data-cell]").forEach(b=>b.addEventListener("click",()=>{ const [slot,i,f]=b.dataset.cell.split("|"); openEntry(slot,+i,f); }));
     v.querySelectorAll("[data-check]").forEach(b=>b.addEventListener("click",()=>{ const [slot,i]=b.dataset.check.split("|"); toggleOk(slot,+i); }));
     v.querySelectorAll("[data-usesug]").forEach(b=>b.addEventListener("click",()=>{
-      const slot=b.dataset.usesug, n=rxFor(s,m,w,slot).sets+((rowLog(m,w,s,slot,false)||{}).extra||0);
+      const slot=b.dataset.usesug, n=rowCount(rxFor(s,m,w,slot),rowLog(m,w,s,slot,false));
       for(let i=0;i<n;i++){ const x=setAt(m,w,s,slot,i,false); if(okSet(x)||(x&&x.w!==""&&x.w!=null)) continue; const sg=suggestW(m,w,s,slot,i); if(sg) setAt(m,w,s,slot,i,true).w=sg.v; }
       save(); rerender();
     }));
     v.querySelectorAll("[data-addset]").forEach(b=>b.addEventListener("click",()=>{ const rl=rowLog(m,w,s,b.dataset.addset,true); rl.extra=(rl.extra||0)+1; save(); rerender(); }));
     v.querySelectorAll("[data-rmset]").forEach(b=>b.addEventListener("click",()=>{
       const slot=b.dataset.rmset, rl=rowLog(m,w,s,slot,true);
-      if((rl.extra||0)>0){ const idx=rxFor(s,m,w,slot).sets+rl.extra-1; if(rl.sets&&rl.sets.length>idx) rl.sets.length=idx; rl.extra--; }
+      if((rl.extra||0)>0){ const idx=rowCount(rxFor(s,m,w,slot),rl)-1; if(rl.sets&&rl.sets.length>idx) rl.sets.length=idx; rl.extra--; }
       if(entry&&entry.slot===slot){ entry=null; renderDock(); }
       save(); rerender();
     }));
