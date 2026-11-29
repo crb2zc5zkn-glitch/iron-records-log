@@ -653,6 +653,64 @@ function clone(o){ return JSON.parse(JSON.stringify(o)); }
 const PRESET_GROUPS = [["lifto", "From your Liftosaur"], ["plans", "Saved plans from your spreadsheet"], ["tmpl", "Muscle templates (you pick the exercises)"]];
 const PRESETS = [
 {
+"id": "helms-int",
+"group": "plans",
+"name": "Helms Intermediate Bodybuilding",
+"weeks": 12,
+"note": "Eric Helms’ 5-day intermediate hypertrophy split, based on week 1 of the Boostcamp version. Compounds use wave loading, which starts at the top of each range; isolations use double progression. Effort follows the app’s rule (RPE 9 on compounds, 10 on isolations), not Boostcamp’s RPE 8. Cable curl, plate-loaded chest press and cable row stand in for the dumbbell curl, dumbbell bench and seated row. Deload only when needed.",
+"days": [
+[
+"Lower 1",
+[
+"Back Squat|Quads|S|3-5|4|||Wave loading (Helms)",
+"Deadlift|Hams|S|3-5|4|||Wave loading (Helms)",
+"Bulgarian Split Squat|Quads|H|6-8|3|||Wave loading (Helms)",
+"Lying leg curl|Hams|H|8-12|3|||Dynamic double progression",
+"Standing calf raise|Calves|H|8-12|5|||Dynamic double progression"
+]
+],
+[
+"Upper",
+[
+"Bench Press|Chest|S|3-5|4|||Wave loading (Helms)",
+"Barbell Row|Upper Back|S|4-6|4|||Wave loading (Helms)",
+"Overhead Press|Front Delt|H|5-7|3|||Wave loading (Helms)",
+"Weighted chin-up|Lats|H|6-8|3|||Wave loading (Helms)",
+"Tricep Pushdown|Triceps|I|12-15|3|||Dynamic double progression",
+"Cable Curl|Biceps|I|12-15|3|||Dynamic double progression"
+]
+],
+[
+"Lower 2",
+[
+"Barbell Hip Thrust|Glutes|H|6-8|3|||Wave loading (Helms)",
+"Leg Press|Quads|H|6-8|3|||Wave loading (Helms)",
+"Leg Extension|Quads|I|12-15|3|||Dynamic double progression",
+"Seated Leg Curl|Hams|I|12-15|3|||Dynamic double progression",
+"Seated Calf Raise|Calves|I|12-15|5|||Dynamic double progression"
+]
+],
+[
+"Push",
+[
+"Overhead Press|Front Delt|H|6-8|3|||Wave loading (Helms)",
+"Plate Loaded Chest Press|Chest|H|6-8|3|||Wave loading (Helms)",
+"Weighted dip|Chest|H|8-12|3|||Wave loading (Helms)",
+"Chest Cable Fly|Chest|I|12-15|3|||Dynamic double progression"
+]
+],
+[
+"Pull",
+[
+"Cable row|Upper Back|H|6-8|3|||Wave loading (Helms)",
+"Lat Pulldown|Lats|H|6-8|3|||Wave loading (Helms)",
+"Back Extension|Erectors|I|12-15|3|||Dynamic double progression",
+"Face Pull|Rear Delt|I|12-15|2|||Dynamic double progression"
+]
+]
+]
+},
+{
 "id": "superman",
 "group": "lifto",
 "name": "Superman",
