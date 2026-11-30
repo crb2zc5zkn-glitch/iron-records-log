@@ -212,8 +212,30 @@ body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-in
 .mtabs{display:flex; gap:6px; margin:10px 0}
 .mtabs button{font-size:13px; font-weight:600; color:var(--muted); padding:5px 12px; border:1px solid var(--line); border-radius:99px; background:var(--card2)}
 .mtabs button[aria-pressed="true"]{background:var(--ink); color:var(--bg); border-color:var(--ink)}
-.planslot{padding:12px 0 14px; border-top:1px solid var(--line)}
-.slothead{display:flex; align-items:center; margin-bottom:8px} .slothead .rolesel{margin-left:10px; width:auto; min-height:36px; padding:4px 8px; font:700 16px Inter,-apple-system,sans-serif; text-transform:none; letter-spacing:0; color:inherit} .slothead .slotrm{margin-left:auto; font:600 13px Inter,-apple-system,sans-serif; text-transform:none; letter-spacing:0; color:var(--muted); padding:2px 0 4px 14px}
+.planslot{padding:10px 0 12px; border-top:1px solid var(--line)}
+.slothead{display:flex; align-items:center; gap:6px; margin-bottom:6px; min-width:0}
+.slothead .exno{display:inline-flex; align-items:center; gap:5px; flex:none; font-size:13px; margin-right:2px}
+.slothead .slotrm{flex:none; margin-left:auto; width:34px; height:34px; border-radius:8px; font-size:15px; color:var(--muted)}
+.chipsel{position:relative; display:flex; align-items:center; gap:6px; min-width:0; background:var(--card2); border:1px solid var(--line); border-radius:8px}
+.chipsel::after{content:""; flex:none; width:6px; height:6px; margin:0 2px 3px 0; border-right:2px solid var(--muted); border-bottom:2px solid var(--muted); transform:rotate(45deg)}
+.chipsel>span{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.chipsel select{position:absolute; inset:0; width:100%; height:100%; opacity:0; font-size:16px; cursor:pointer}
+.chipsel:focus-within{outline:2px solid var(--accent); outline-offset:1px}
+.slothead .chipsel{flex:0 1 auto; height:34px; padding:0 8px; font-size:13px; font-weight:700; letter-spacing:0}
+.slothead .chipsel.grp{color:var(--ink)}
+.chipsel.exbig{min-height:50px; padding:8px 14px 8px 12px; margin-bottom:8px; justify-content:space-between}
+.chipsel.exbig>span{white-space:normal; font-size:19px; font-weight:700; line-height:1.2; color:var(--ink)}
+.chipsel.exbig.empty>span{color:var(--muted); font-weight:600}
+@media(max-width:479px){.slothead .long{display:none}}
+@media(max-width:479px){.slothead{gap:4px} .slothead .exno{margin-right:0} .slothead .chipsel{padding:0 6px; gap:4px; font-size:12.5px} .slothead .chipsel::after{width:5px; height:5px; margin:0 1px 3px 0} .slothead .slotrm{width:26px}}
+.planslot .fields{gap:8px}
+.planslot .fl{margin-bottom:2px; font-size:10.5px}
+.planslot .fields select{min-height:40px; padding-top:5px; padding-bottom:5px}
+.planslot .fields .rrange select{width:72px; min-height:40px}
+.planslot .slotnotes:empty{display:none}
+.planslot .slotnotes .guide,.planslot .slotnotes .styletip{margin-top:0}
+.planslot .slotnotes .styletip{margin-top:3px}
+@media(min-width:700px){.planslot .fields .f-sets{grid-column:span 2} .planslot .fields .f-method{grid-column:span 4} .planslot .fields .f-range{grid-column:span 4} .planslot .fields .f-jump{grid-column:span 2}}
 .addslot{width:100%; min-height:44px; margin-top:4px}
 .fields{display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:10px}
 .fld.m5{grid-column:span 5} .fld.m7{grid-column:span 7} .fld.m8{grid-column:span 8} .fld.m4{grid-column:span 4}
@@ -3595,9 +3617,9 @@ function planHTML(){
       shown.forEach((sl,i)=>{
         const p=slotPlan(s,mm,sl.id), k=s+"|"+mm+"|"+sl.id, d=TIER_DEF[p.tier];
         const fld=(label,ctl,cls)=>`<label class="fld${cls?" "+cls:""}"><span class="fl">${label}</span>${ctl}</label>`;
-        const grpSel=`<select data-pick="${k}">${groupOptions(slotGroup(p),"Any group")}</select>`;
-        const exSel=`<select data-ex="${k}">${libOptions(p.ex,slotGroup(p))}</select>`;
-        const roleSel=`<select class="rolesel" data-role="${k}" aria-label="Role of exercise ${i+1}">${Object.keys(ROLES).map(r=>`<option value="${r}" ${r===roleOf(p)?"selected":""}>${ROLES[r]}</option>`).join("")}</select>`;
+        const grpSel=`<span class="chipsel grp"><span aria-hidden="true">${esc(slotGroup(p)||"Any group")}</span><select data-pick="${k}" aria-label="Group for exercise ${i+1}">${groupOptions(slotGroup(p),"Any group")}</select></span>`;
+        const exSel=`<span class="chipsel exbig${p.ex?"":" empty"}"><span aria-hidden="true">${esc(p.ex||"Choose exercise")}</span><select data-ex="${k}" aria-label="Exercise ${i+1}">${libOptions(p.ex,slotGroup(p))}</select></span>`;
+        const roleSel=`<span class="chipsel role"><span aria-hidden="true">${ROLES[roleOf(p)]}</span><select data-role="${k}" aria-label="Role of exercise ${i+1}">${Object.keys(ROLES).map(r=>`<option value="${r}" ${r===roleOf(p)?"selected":""}>${ROLES[r]}</option>`).join("")}</select></span>`;
         const setOpts=[["","Auto"]].concat([1,2,3,4,5,6,7,8,9,10,11,12].map(n=>[String(n),String(n)]));
         const setsSel=`<select data-ssets="${k}" aria-label="Number of sets">${setOpts.map(([v,l])=>`<option value="${v}" ${String(p.sets||"")===v?"selected":""}>${l}</option>`).join("")}</select>`;
         const nSets=parseInt(p.sets)||3, srs=setReps(p,nSets);
@@ -3607,13 +3629,19 @@ function planHTML(){
         const progSel=`<select data-prog="${k}">${[[0,"None"],[1,"+1 kg"],[1.25,"+1.25 kg"],[2,"+2 kg"],[2.5,"+2.5 kg"],[5,"+5 kg"]].map(([v,l])=>`<option value="${v}" ${+(p.prog||0)===v?"selected":""}>${l}</option>`).join("")}</select>`;
         const isPw=!!(p.pw&&p.pw.length);
         rows+=`<div class="planslot">
-          <div class="slothead tier ${ROLE_CLS[roleOf(p)]} disp"><span class="plate"></span>Exercise ${i+1}${roleSel}<button class="slotrm" data-slotrm="${k}" aria-label="Remove exercise ${i+1}">Remove</button></div>
+          <div class="slothead tier ${ROLE_CLS[roleOf(p)]}"><span class="exno disp"><span class="plate"></span><span>Ex<span class="long">ercise</span> ${i+1}</span></span>${grpSel}${roleSel}<button class="slotrm" data-slotrm="${k}" aria-label="Remove exercise ${i+1}">✕</button></div>
+          ${exSel}
           <div class="fields">
-            ${fld("Group",grpSel,"wide")}${fld("Exercise",exSel,"wide")}
             ${isPw?pwTableHTML(s,mm,sl.id,k)
-            :`${fld(isReps(p)?"Set limit":"Sets",setsSel,"m4")}${fld("Method",methodSel,"m8")}
-            <div class="fld wide"><span class="fl">${isWave(p)?"Wave range":(isReps(p)?"Total reps":(method.id==="Double progression"?"Rep range":"Reps per set"))}</span>${isWave(p)?waveSel(p,k):(isReps(p)?totalSel(p,k):(method.id==="Double progression"?rangeSel(p,k):`<div class="srs">${repIns}</div>`))}${p.ex?`<div class="guide">${esc(isReps(p)?"Target RPE "+rpeFor(p.ex,p.tier,p.grp):guideText(p))}</div>`:""}${waveIssue(p)?`<div class="wavewarn" role="alert">${esc(waveIssue(p))}</div>`:""}</div>
-            ${fld("Weight jump",progSel,"m4")}<div class="fld m8 styletip" ${isWave(p)?`data-wavetip="${k}"`:""}>${isWave(p)?waveTip(s,mm,sl.id):esc(isReps(p)?repsTip(p):method.tip)}</div>`}
+            :(()=>{
+              const listed=!isWave(p)&&!isReps(p)&&method.id!=="Double progression";
+              const label=isWave(p)?"Wave range":(isReps(p)?"Total reps":(listed?"Reps per set":"Rep range"));
+              const ctl=isWave(p)?waveSel(p,k):(isReps(p)?totalSel(p,k):(listed?`<div class="srs">${repIns}</div>`:rangeSel(p,k)));
+              return `${fld(isReps(p)?"Set limit":"Sets",setsSel,"m4 f-sets")}${fld("Method",methodSel,"m8 f-method")}
+            <div class="fld ${listed?"wide":"m8 f-range"}"><span class="fl">${label}</span>${ctl}</div>
+            ${fld("Weight jump",progSel,"m4 f-jump")}
+            <div class="fld wide slotnotes">${p.ex?`<div class="guide">${esc(isReps(p)?"Target RPE "+rpeFor(p.ex,p.tier,p.grp):guideText(p))}</div>`:""}${waveIssue(p)?`<div class="wavewarn" role="alert">${esc(waveIssue(p))}</div>`:""}<div class="styletip" ${isWave(p)?`data-wavetip="${k}"`:""}>${isWave(p)?waveTip(s,mm,sl.id):esc(isReps(p)?repsTip(p):method.tip)}</div></div>`;
+            })()}
           </div>
         </div>`;
       });
