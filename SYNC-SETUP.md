@@ -6,14 +6,16 @@ Iron Records can keep your Mac and iPhone in step using a free [Supabase](https:
 
 1. **Create a project.** Sign in at supabase.com → *New project*. Name it `iron-records`, choose a region near you (e.g. West EU / London), set a database password (save it somewhere; the app doesn't need it), free plan.
 2. **Create the table.** Wait for the project to finish setting up, then open **SQL Editor → New query**, paste the whole of [`supabase-setup.sql`](supabase-setup.sql), and press **Run**. You should see "Success. No rows returned".
-3. **Let yourself sign in straight away.** **Authentication → Sign In / Providers → Email** (the menu wording varies slightly): turn **off** "Confirm email" and save.
-4. **Copy two values.** **Project Settings → API** (or *API Keys*): copy the **Project URL** and the **anon / publishable** key. Never use the *service_role* / *secret* key.
-5. **Connect the app.** In Iron Records open **Data → Cloud sync**, paste the address and key, enter an email and a password, and press **Create account**. It uploads your data straight away.
-6. **Lock the door behind you.** Back in Supabase: **Authentication → Sign In / Providers** and turn **off** "Allow new users to sign up", so nobody else can create an account on your project.
+3. **Create your login.** **Authentication → Users → Add user → Create new user**. Enter an email and a new password (not the database password), keep **Auto Confirm User** ticked, and create it.
+4. **Lock the door.** **Authentication → Sign In / Providers**: turn **off** "Allow new users to sign up" and save, so nobody else can create an account on your project.
+5. **Copy two values.** The **Project URL** (the **Connect** button, or **Project Settings → Data API**) and the **publishable** key (**Project Settings → API Keys**; on older projects, the *anon* key). Never use the *secret* / *service_role* key.
+6. **Connect the app.** Start with the device that holds your real data, and save a backup there first. In Iron Records open the **gear (Settings) → Cloud sync**, enter the address, key, email and password, and press **Sign in** (not *Create account*). It uploads your data straight away.
 
 ## Each extra device (iPhone, other browsers)
 
-On a connected device: **Data → Cloud sync → Copy setup code**. On the new device: paste it into *Setup code*, enter the same email and password, and press **Sign in**. It downloads your data and keeps itself in step from then on.
+On a connected device: **gear → Cloud sync → Copy setup code**. On the new device: paste it into *Setup code*, enter the same email and password, and press **Sign in**. It downloads your data and keeps itself in step from then on.
+
+Use the GitHub version on every device: the claude.ai copy doesn't use this sync. On iPhone, the home-screen app and Safari keep separate storage, so connect the one you train with.
 
 ## How it behaves
 
@@ -24,6 +26,8 @@ On a connected device: **Data → Cloud sync → Copy setup code**. On the new d
 
 ## If something goes wrong
 
+- Free Supabase projects are paused after about a week without use. Your data stays on each device; resume the project in the Supabase dashboard and sync carries on.
+- "permission denied for table" → run the current `supabase-setup.sql` again (it is safe to re-run).
 - "the cloud table is missing" → step 2 wasn't run (or was run in another project).
 - "Invalid login credentials" → wrong email or password; reset the password under **Authentication → Users** in Supabase.
 - To restore a snapshot, find its `id` in **Table editor → bp5_history**, then in the SQL editor run:

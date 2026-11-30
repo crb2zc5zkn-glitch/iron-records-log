@@ -19,6 +19,11 @@ create table if not exists public.bp5_history (
 );
 create index if not exists bp5_history_user_idx on public.bp5_history (user_id, id desc);
 
+-- Table permissions: new Supabase projects don't grant these automatically. Signed-out visitors get nothing.
+revoke all on public.bp5_state, public.bp5_history from anon, authenticated;
+grant select, insert, update, delete on public.bp5_state to authenticated;
+grant select on public.bp5_history to authenticated;
+
 -- Row level security: you can only ever see and change your own rows.
 alter table public.bp5_state enable row level security;
 alter table public.bp5_history enable row level security;
