@@ -549,13 +549,20 @@ dialog .fld{display:block} dialog .fld select{width:100%; min-height:44px; font-
 .pgrow .btn{padding:7px 9px}
 .pgrow .lensel{margin-right:auto; padding-left:6px; font-size:14px}
 .blockbtns{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px}
-.food .fd-calrow{display:grid; grid-template-columns:minmax(0,1fr) 108px; gap:10px}
-.food .fd-calrow label>select,.food .fd-calrow label>input{height:44px}
-.fd-targets{display:grid; grid-template-columns:1.3fr 1fr 1fr 1fr; gap:6px; margin-top:10px; text-align:center}
-.fd-targets>div{background:var(--card2); border-radius:10px; padding:8px 2px; min-width:0}
-.fd-targets b{display:block; font-size:20px; font-weight:800; line-height:1.15} .fd-targets small{font-size:12px; font-weight:600; color:var(--muted)}
-.fd-targets span{display:block; font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted)}
-.fd-calcard .fd-note{margin-top:10px}
+.fd-calcard{padding:10px 12px}
+.fd-calrow{display:grid; grid-template-columns:minmax(0,1fr) 112px; gap:8px}
+.food .fd-calrow select{width:100%; height:40px; min-height:40px; padding-top:4px; padding-bottom:4px; font-size:16px}
+.food .fd-calrow .fd-lb{position:relative; display:block}
+.food .fd-calrow .fd-lb>input{width:100%; height:40px; min-height:40px; margin:0; padding:4px 28px 4px 10px; -moz-appearance:textfield}
+.fd-calrow .fd-lb input::-webkit-inner-spin-button,.fd-calrow .fd-lb input::-webkit-outer-spin-button{-webkit-appearance:none; margin:0}
+.fd-calrow .fd-lb span{position:absolute; right:10px; top:50%; transform:translateY(-50%); font-size:13px; color:var(--muted); pointer-events:none}
+.fd-targets{display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 10px; margin-top:8px; font-size:12.5px; color:var(--muted)}
+.fd-targets b{font-size:16px; font-weight:800; color:var(--ink)}
+@media(max-width:519px){.fd-targets{flex-wrap:nowrap; gap:4px; font-size:11px; white-space:nowrap} .fd-targets b{font-size:14px}}
+@media(min-width:700px){.fd-targets{justify-content:flex-start; gap:2px 28px}}
+.fd-calcard .hint{margin-top:8px}
+.fd-mid{margin-top:8px; border-top:1px solid var(--line)}
+.fd-mid>summary{cursor:pointer; padding:8px 0 0; font-size:13px; font-weight:700; color:var(--accent)}
 .fd-mix{list-style:none; padding:0; margin:10px 0 0} .fd-mix li{display:flex; align-items:center; gap:8px; padding:6px 0; border-top:1px solid var(--line); font-size:13px} .fd-mix li>span:nth-child(2){flex:none; width:84px; color:var(--muted)} .fd-mix b{flex:1; min-width:0} .fd-mix em{font-style:normal; color:var(--muted)} .fd-mix li.now b{color:var(--accent)}
 .blockrow .fld.wide{grid-column:1/-1}
 .blockrow{display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr); gap:10px}
@@ -2146,17 +2153,18 @@ function blockCalHTML(start,weeks){
   }
   const wkNow=Math.floor(dayDiff(start,t0)/7)+1, cur=groups.find(g=>wkNow>=g.from&&wkNow<=g.to)||groups[0];
   const one=groups.length===1?groups[0].key:"";
-  let h='<section class="card fd-calcard"><div class="fd-calrow"><label>Calorie phase<select data-fc="blockPhase" data-start="'+start+'" data-weeks="'+weeks+'">'+(one?"":'<option value="" selected disabled>Mixed phases</option>')+
-    blockPhases().map(k=>{ const max=PHASES[k].max, long=max!=null&&weeks>max; return '<option value="'+k+'"'+(k===one?" selected":"")+(long&&k!==one?" disabled":"")+'>'+PHASES[k].label+(long?" (max "+max+" weeks)":"")+'</option>'; }).join("")+'</select></label>'+
-    '<label>Weight (lb)<input id="fd-weight" type="number" inputmode="decimal" step="0.1" min="1" data-fc="weightNow" value="'+(w==null?"":f1(w))+'" placeholder="Enter"></label></div>';
+  let h='<section class="card fd-calcard"><div class="fd-calrow"><select aria-label="Calorie phase for this block" data-fc="blockPhase" data-start="'+start+'" data-weeks="'+weeks+'">'+(one?"":'<option value="" selected disabled>Mixed phases</option>')+
+    blockPhases().map(k=>{ const max=PHASES[k].max, long=max!=null&&weeks>max; return '<option value="'+k+'"'+(k===one?" selected":"")+(long&&k!==one?" disabled":"")+'>'+PHASES[k].label+(long?" (max "+max+" weeks)":"")+'</option>'; }).join("")+'</select>'+
+    '<label class="fd-lb"><input id="fd-weight" type="number" inputmode="decimal" step="0.1" min="1" data-fc="weightNow" aria-label="Current weight in pounds" value="'+(w==null?"":f1(w))+'" placeholder="Weight"><span>lb</span></label></div>';
   if(ready){
     const c=calcTargets(cur.key,w,p);
-    h+='<div class="fd-targets">'+[["kcal",c.kcal.toLocaleString(),""],["Protein",c.protein,"g"],["Carbs",c.carbs,"g"],["Fat",c.fat,"g"]].map(x=>'<div><b class="num">'+x[1]+'<small>'+x[2]+'</small></b><span>'+x[0]+'</span></div>').join("")+'</div>';
-  } else h+='<div class="fd-note">To see daily targets, '+(w==null?"enter your weight":"add your details in Settings (gear, top right)")+'.</div>';
+    h+='<div class="fd-targets num"><span><b>'+c.kcal.toLocaleString()+'</b> kcal</span><span>Protein <b>'+c.protein+'g</b></span><span>Carbs <b>'+c.carbs+'g</b></span><span>Fat <b>'+c.fat+'g</b></span></div>';
+  } else h+='<div class="hint">'+(w==null?"Enter your weight to see daily targets.":"Add your details in Settings (gear, top right) to see daily targets.")+'</div>';
   if(groups.length>1) h+='<ul class="fd-mix">'+groups.map(g=>'<li'+(g===cur?' class="now"':"")+'><span class="fd-dot" style="background:'+PHASE_COL[g.key]+'"></span><span>'+(g.from===g.to?"Week "+g.from:"Weeks "+g.from+"–"+g.to)+'</span><b>'+PHASES[g.key].label+'</b>'+(ready?'<em class="num">'+calcTargets(g.key,w,p).kcal.toLocaleString()+' kcal</em>':"")+'</li>').join("")+'</ul>';
   const extra=[...new Set(cur.extra)]; if(extra.length) h+='<div class="hint">This week also includes '+esc(extra.join(", "))+'</div>';
   const warns=planWarnings();
   if(warns.length) h+='<ul class="fd-warn">'+warns.map(x=>'<li class="'+x.cls+'">'+esc(x.text)+'</li>').join("")+'</ul>';
+  h+='<details class="fd-mid fd-acc" data-fdacc="phases"'+(U.open.phases?" open":"")+'><summary>Change phase mid-block</summary><div class="lbody">'+vPlan()+'</div></details>';
   return h+'</section>';
 }
 /* put one phase on [from, to): anything it overlaps keeps only its whole weeks (or days) outside that range */
@@ -2179,10 +2187,7 @@ function followBlock(oldStart,oldWeeks,start,weeks){
   F().plan=F().plan.filter(x=>x!==b); applyRange(b.phase,start,addDays(start,7*len),len);
   if(len<weeks) toast(pd.label+" is limited to "+pd.max+" weeks, so it covers weeks 1–"+len+".");
 }
-function blockPlanHTML(start,weeks){
-  const more='<details class="lacc fd-acc" data-fdacc="phases"'+(U.open.phases?" open":"")+'><summary>Change phase part-way through</summary><div class="lbody">'+vPlan()+'</div></details>';
-  return '<div class="food">'+blockCalHTML(start,weeks)+more+'</div>';
-}
+function blockPlanHTML(start,weeks){ return '<div class="food">'+blockCalHTML(start,weeks)+'</div>'; }
 function setOpen(key,open){ U.open[key]=open; }
 
 /* ---------- Dash ---------- */
@@ -3468,8 +3473,8 @@ function presetsHTML(){
 }
 
 /* ================= PLAN ================= */
-const planView=()=>["programmes","library"].includes(state.planView)?state.planView:"sessions";
-function planNav(){ return `<div class="fd-seg" role="tablist" aria-label="Plan sections" style="margin-top:10px">${[["sessions","Block"],["programmes","Programmes"],["library","Library"]].map(([k,l])=>`<button data-pview="${k}" aria-pressed="${planView()===k}">${l}</button>`).join("")}</div>`; }
+const planView=()=>state.planView==="programmes"?"programmes":"sessions";
+function planNav(){ return `<div class="fd-seg" role="tablist" aria-label="Plan sections" style="margin-top:10px">${[["sessions","Block"],["programmes","Programme Builder"]].map(([k,l])=>`<button data-pview="${k}" aria-pressed="${planView()===k}">${l}</button>`).join("")}</div>`; }
 /* open the session editor, from the top of the page */
 /* the editor lists only days in use (plus ones just added); day letters never shift, because logged sets are stored against them */
 function usedDays(){ return SESSIONS.filter(s=>(state.addedDays||[]).includes(s)||[1,2,3].some(m=>SLOTS.some(sl=>slotShown(slotPlan(s,m,sl.id))))); }
@@ -3597,7 +3602,6 @@ function planHTML(){
   const vs=state.volSel||(state.volSel={m:1,w:1}); vs.m=Math.min(vs.m,MONTHS()); vs.w=Math.min(vs.w,wksIn(vs.m)||1);
   const view=planView();
   if(view==="programmes") return planNav()+programmesHTML();
-  if(view==="library") return planNav()+libraryHTML();
   let out=planNav()+currentBlockHTML()+Food.blockPlanHTML(state.block.start,BW())+`<div class="sect disp">Sessions</div>`;
   const days=editDays();
   for(const s of days){
@@ -3852,7 +3856,7 @@ function libHTML(){
   const groups=libByGroup(), total=groups.reduce((a,x)=>a+x[1].length,0);
   const ex=groups.map(([g,list])=>det("g:"+g,esc(g),list.length,
     list.map(({e,m,i})=>`<div class="lex"><button class="exname-btn" data-exinfo="${esc(e)}" data-grp="${esc(m)}">${esc(e)}<small>${esc((PATTERNS.includes(g)?m+" · ":"")+exSummary(e,m))}</small></button><button class="ledit" data-ledit="${esc(m)}|${i}" aria-label="Edit group, type and rep range for ${esc(e)}">Edit</button><button data-lrm="${esc(m)}|${i}" aria-label="Remove ${esc(e)}">✕</button></div>`).join(""))).join("");
-  return `<div class="sect disp" style="margin-top:6px">Exercise library <span class="num">· ${total}</span></div>${ex}
+  return `${ex}
   <div class="card"><div class="disp" style="font-size:15px">Add an exercise</div>
     <input id="ladd-name" class="dinput" placeholder="Exercise name" style="margin-top:10px">
     <label class="fld" style="margin-top:10px"><span class="fl">Main muscle</span><select id="ladd-muscle"><option value="">— muscle —</option>${MUSCLES.map(m=>`<option>${m}</option>`).join("")}</select></label>
@@ -3971,6 +3975,7 @@ function dataHTML(){
     <div class="sect disp" style="margin-top:14px">About you</div>
     ${Food.aboutHTML()}
   </div>
+  <details class="lacc" data-lk="lib"${(state.libOpen||{}).lib?" open":""}><summary><span>Exercise library &amp; methods</span><span class="count num">${libByGroup().reduce((a,x)=>a+x[1].length,0)}</span></summary><div class="lbody">${libraryHTML()}</div></details>
   ${syncCardHTML()}
   <div class="sect disp">Backup &amp; manual transfer</div>
   <div class="card">
