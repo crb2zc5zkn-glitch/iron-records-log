@@ -548,7 +548,19 @@ dialog .fld{display:block} dialog .fld select{width:100%; min-height:44px; font-
 .pgrow .pginfo{flex:1 1 100%}
 .pgrow .btn{padding:7px 9px}
 .pgrow .lensel{margin-right:auto; padding-left:6px; font-size:14px}
-.blockrow{display:grid; grid-template-columns:minmax(0,1fr) 124px; gap:10px; margin-top:8px}
+.blockbtns{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px}
+.food .fd-calrow{display:grid; grid-template-columns:minmax(0,1fr) 108px; gap:10px}
+.food .fd-calrow label>select,.food .fd-calrow label>input{height:44px}
+.fd-targets{display:grid; grid-template-columns:1.3fr 1fr 1fr 1fr; gap:6px; margin-top:10px; text-align:center}
+.fd-targets>div{background:var(--card2); border-radius:10px; padding:8px 2px; min-width:0}
+.fd-targets b{display:block; font-size:20px; font-weight:800; line-height:1.15} .fd-targets small{font-size:12px; font-weight:600; color:var(--muted)}
+.fd-targets span{display:block; font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted)}
+.fd-calcard .fd-note{margin-top:10px}
+.fd-mix{list-style:none; padding:0; margin:10px 0 0} .fd-mix li{display:flex; align-items:center; gap:8px; padding:6px 0; border-top:1px solid var(--line); font-size:13px} .fd-mix li>span:nth-child(2){flex:none; width:84px; color:var(--muted)} .fd-mix b{flex:1; min-width:0} .fd-mix em{font-style:normal; color:var(--muted)} .fd-mix li.now b{color:var(--accent)}
+.blockrow .fld.wide{grid-column:1/-1}
+.blockrow{display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr); gap:10px}
+@media(min-width:520px){.blockrow{grid-template-columns:minmax(0,1fr) 124px 180px} .blockrow .fld.wide{grid-column:auto}}
+.blockrow input[type=date]{padding-left:8px; padding-right:4px}
 /* name, length and start date share one box size; the reset stops iPhone drawing the date box differently */
 .blockrow input,.blockrow select{display:block; width:100%; height:44px; font-size:16px}
 .blockrow input[type=date]{-webkit-appearance:none; appearance:none; text-align:left}
@@ -1967,7 +1979,7 @@ function calcTargets(key,w,p){
 }
 function blockFor(d){ for(const b of sortBy(F().plan,"start")) if(d>=b.start&&d<endOf(b)) return b; return null; }
 function targetsFor(d){
-  const f=F(), block=blockFor(d), key=block?block.phase:(f.profile?f.profile.fallback:"maintenance");
+  const f=F(), block=blockFor(d), key=block?block.phase:"maintenance";
   const w=latestWeight(), out={key,block,ready:false};
   if(f.profile&&w!=null){ out.ready=true; out.weight=w; Object.assign(out,calcTargets(key,w,f.profile)); }
   return out;
@@ -2085,26 +2097,6 @@ function aboutHTML(){
     '<div class="full"><button class="btn primary wide" data-fa="saveAbout">Save details</button></div></div></div>';
 }
 
-/* ---------- Targets ---------- */
-function vTargets(){
-  const f=F(), p=f.profile||{sex:"f",dob:"",age:null,heightCm:"",activity:1.375,fallback:"maintenance"}, w=latestWeight(), ready=!!(f.profile&&w!=null), c=ready?calcTargets("maintenance",w,f.profile):null;
-  let h='<section class="card"><div class="sect disp" style="margin-top:0">Your inputs</div><div class="fd-form">'+
-    '<label>Current weight (lb)<input id="fd-weight" type="number" inputmode="decimal" step="0.1" min="1" data-fc="weightNow" value="'+(w==null?"":f1(w))+'" placeholder="Enter weight"></label>'+
-    (f.profile?'<label class="full">Phase when no plan covers a day<select id="fd-fb">'+phaseOptions(p.fallback)+'</select></label>'
-      :'<div class="full hint">Add your date of birth and height in Settings (gear, top right) to see targets.</div>')+
-    '<div class="full"><button class="btn primary wide" data-fa="saveSetup">Save</button></div></div></section>';
-  h+='<section class="card"><div class="fd-tiles2"><div class="fd-stat"><b class="num">'+(c?c.bmr.toLocaleString():"—")+'</b><span>BMR (Mifflin-St Jeor)</span></div><div class="fd-stat"><b class="num">'+(c?c.tdee.toLocaleString():"—")+'</b><span>TDEE (BMR × activity)</span></div></div></section>';
-  /* one small drop-down per phase: name and calories when shut, macros and limits when open */
-  h+='<section class="card"><div class="sect disp" style="margin-top:0">Phase targets</div>'+PHASE_ORDER.map(k=>{
-    const pd=PHASES[k], x=ready?calcTargets(k,w,f.profile):null, key="ph-"+k;
-    const macros=x?'<div class="fd-tiles">'+[["Protein",x.protein,x.pc.p],["Carbs",x.carbs,x.pc.c],["Fat",x.fat,x.pc.f]].map(m=>'<div class="fd-tile"><b class="num">'+m[1]+'<small>g</small></b><span>'+m[0]+'</span><em>'+m[2]+'%</em></div>').join("")+'</div>'
-      :'<div class="hint">Add your details and weight to see calories and macros.</div>';
-    return '<details class="fd-ph" data-fdacc="'+key+'"'+(U.open[key]?" open":"")+'><summary><span class="fd-dot" style="background:'+PHASE_COL[k]+'"></span><span class="fd-phname">'+pd.label+'</span>'+(x?'<span class="num fd-phkcal">'+x.kcal.toLocaleString()+' kcal</span>':"")+'</summary>'+
-      '<div class="fd-phbody">'+macros+'<div class="hint">'+pd.pct+'% TDEE · '+pd.protein+' g protein per lb · '+(pd.max!=null?"max "+pd.max+" "+pd.unit:"no time limit")+'</div></div></details>';
-  }).join("")+'</section>';
-  return h;
-}
-
 /* ---------- Plan ---------- */
 function planWarnings(){
   const out=[], plan=sortBy(F().plan,"start");
@@ -2144,31 +2136,28 @@ function weekPhase(ws){
   const extra=[]; seen.forEach((c,b)=>{ if(b&&b!==main&&(!main||b.phase!==main.phase)) extra.push(PHASES[b.phase].label+" ("+c+(c===1?" day)":" days)")); });
   return {main,extra};
 }
+/* one card: the phase for the whole block, current weight and that phase's daily targets. Days with no phase are maintenance. */
 function blockCalHTML(start,weeks){
-  const t0=today(), w=latestWeight(), p=F().profile, ready=!!(p&&w!=null), fallback=p?p.fallback:"maintenance", groups=[];
+  const t0=today(), w=latestWeight(), p=F().profile, ready=!!(p&&w!=null), groups=[];
   for(let i=0;i<weeks;i++){
-    const ws=addDays(start,7*i), info=weekPhase(ws), key=info.main?info.main.phase:fallback, planned=!!info.main, g=groups[groups.length-1];
-    if(g&&g.key===key&&g.planned===planned){ g.to=i+1; g.extra.push(...info.extra); }
-    else groups.push({from:i+1,to:i+1,key,planned,extra:info.extra.slice()});
+    const info=weekPhase(addDays(start,7*i)), key=info.main?info.main.phase:"maintenance", g=groups[groups.length-1];
+    if(g&&g.key===key){ g.to=i+1; g.extra.push(...info.extra); }
+    else groups.push({from:i+1,to:i+1,key,extra:info.extra.slice()});
   }
-  const rows=groups.map(g=>{
-    const a=addDays(start,7*(g.from-1)), z=addDays(start,7*g.to-1), now=t0>=a&&t0<=z, pd=PHASES[g.key];
-    let macros="";
-    if(ready){
-      const c=calcTargets(g.key,w,p);
-      macros='<div class="fd-cal"><b class="num">'+c.kcal.toLocaleString()+' kcal</b><span class="num">'+c.protein+' g protein</span></div><div class="hint">'+c.carbs+' g carbs · '+c.fat+' g fat · every day</div>';
-    }
-    const extra=[...new Set(g.extra)];
-    return '<div class="fd-plan'+(now?" fd-now":"")+'">'+(groups.length>1?'<div class="fd-wk"><div class="hint">'+(g.from===g.to?"Week":"Weeks")+'</div><b>'+g.from+(g.to>g.from?"–"+g.to:"")+'</b></div>':"")+'<div style="flex:1;min-width:0"><div class="fd-name"><span class="fd-dot" style="background:'+PHASE_COL[g.key]+'"></span> '+pd.label+(now?' <span class="fd-badge now">Now</span>':"")+(g.planned?"":' <span class="fd-badge">Default</span>')+'</div><div class="hint num">'+fmtShort(a)+' to '+fmtShort(z)+'</div>'+macros+(extra.length?'<div class="hint">Also includes '+esc(extra.join(", "))+'</div>':"")+'</div></div>';
-  }).join("");
-  const warns=planWarnings();
-  let h='<section class="card"><div class="sect disp" style="margin-top:0">Calories for this block</div>';
-  if(!ready) h+='<div class="fd-note" style="margin:0 0 6px">To see calorie and macro targets, '+(w==null?'enter your current weight below':'add your details in Settings (gear, top right)')+'.</div>';
+  const wkNow=Math.floor(dayDiff(start,t0)/7)+1, cur=groups.find(g=>wkNow>=g.from&&wkNow<=g.to)||groups[0];
   const one=groups.length===1?groups[0].key:"";
-  h+=rows+'<div class="fd-setcal"><div class="fd-form"><label class="full">Phase for the whole block<select data-fc="blockPhase" data-start="'+start+'" data-weeks="'+weeks+'">'+(one?"":'<option value="" selected disabled>Choose one phase</option>')+
-    blockPhases().map(k=>{ const max=PHASES[k].max, long=max!=null&&weeks>max; return '<option value="'+k+'"'+(k===one?" selected":"")+(long&&k!==one?" disabled":"")+'>'+PHASES[k].label+(long?" (max "+max+" weeks)":"")+'</option>'; }).join("")+'</select></label></div></div></section>';
-  if(warns.length) h+='<section class="card"><div class="sect disp" style="margin-top:0">Check these</div><ul class="fd-warn">'+warns.map(x=>'<li class="'+x.cls+'">'+esc(x.text)+'</li>').join("")+'</ul></section>';
-  return h;
+  let h='<section class="card fd-calcard"><div class="fd-calrow"><label>Calorie phase<select data-fc="blockPhase" data-start="'+start+'" data-weeks="'+weeks+'">'+(one?"":'<option value="" selected disabled>Mixed phases</option>')+
+    blockPhases().map(k=>{ const max=PHASES[k].max, long=max!=null&&weeks>max; return '<option value="'+k+'"'+(k===one?" selected":"")+(long&&k!==one?" disabled":"")+'>'+PHASES[k].label+(long?" (max "+max+" weeks)":"")+'</option>'; }).join("")+'</select></label>'+
+    '<label>Weight (lb)<input id="fd-weight" type="number" inputmode="decimal" step="0.1" min="1" data-fc="weightNow" value="'+(w==null?"":f1(w))+'" placeholder="Enter"></label></div>';
+  if(ready){
+    const c=calcTargets(cur.key,w,p);
+    h+='<div class="fd-targets">'+[["kcal",c.kcal.toLocaleString(),""],["Protein",c.protein,"g"],["Carbs",c.carbs,"g"],["Fat",c.fat,"g"]].map(x=>'<div><b class="num">'+x[1]+'<small>'+x[2]+'</small></b><span>'+x[0]+'</span></div>').join("")+'</div>';
+  } else h+='<div class="fd-note">To see daily targets, '+(w==null?"enter your weight":"add your details in Settings (gear, top right)")+'.</div>';
+  if(groups.length>1) h+='<ul class="fd-mix">'+groups.map(g=>'<li'+(g===cur?' class="now"':"")+'><span class="fd-dot" style="background:'+PHASE_COL[g.key]+'"></span><span>'+(g.from===g.to?"Week "+g.from:"Weeks "+g.from+"–"+g.to)+'</span><b>'+PHASES[g.key].label+'</b>'+(ready?'<em class="num">'+calcTargets(g.key,w,p).kcal.toLocaleString()+' kcal</em>':"")+'</li>').join("")+'</ul>';
+  const extra=[...new Set(cur.extra)]; if(extra.length) h+='<div class="hint">This week also includes '+esc(extra.join(", "))+'</div>';
+  const warns=planWarnings();
+  if(warns.length) h+='<ul class="fd-warn">'+warns.map(x=>'<li class="'+x.cls+'">'+esc(x.text)+'</li>').join("")+'</ul>';
+  return h+'</section>';
 }
 /* put one phase on [from, to): anything it overlaps keeps only its whole weeks (or days) outside that range */
 function applyRange(phase,from,to,len){
@@ -2191,9 +2180,8 @@ function followBlock(oldStart,oldWeeks,start,weeks){
   if(len<weeks) toast(pd.label+" is limited to "+pd.max+" weeks, so it covers weeks 1–"+len+".");
 }
 function blockPlanHTML(start,weeks){
-  const ready=!!(F().profile&&latestWeight()!=null), openT=U.open.targets==null?!ready:U.open.targets;
-  const acc=(key,title,open,body)=>'<details class="lacc fd-acc" data-fdacc="'+key+'"'+(open?" open":"")+'><summary>'+title+'</summary><div class="lbody">'+body+'</div></details>';
-  return '<div class="food">'+blockCalHTML(start,weeks)+acc("targets","Weight and targets",openT,vTargets())+acc("phases","All calorie phases and dates",!!U.open.phases,vPlan())+'</div>';
+  const more='<details class="lacc fd-acc" data-fdacc="phases"'+(U.open.phases?" open":"")+'><summary>Change phase part-way through</summary><div class="lbody">'+vPlan()+'</div></details>';
+  return '<div class="food">'+blockCalHTML(start,weeks)+more+'</div>';
 }
 function setOpen(key,open){ U.open[key]=open; }
 
@@ -2272,7 +2260,7 @@ const A={
     const phase=$("#fd-pphase").value, start=$("#fd-pstart").value, len=Math.round(num($("#fd-plen").value,0));
     if(!PHASES[phase]) return toast("Pick a phase."); if(!start) return toast("Pick a start date."); if(len<1) return toast("Enter a length of at least 1.");
     const pd=PHASES[phase]; if(pd.max!=null&&len>pd.max) return toast(pd.label+" is limited to "+pd.max+" "+pd.unit+".");
-    F().plan.push({id:fid(),phase,start,len}); U.planStart=null; commit(); toast(planWarnings().length?"Added. Check the warnings on this tab.":"Added to plan."); },
+    applyRange(phase,start,addDays(start,len*(pd.unit==="days"?1:7)),len); U.planStart=null; commit(); toast(planWarnings().length?"Added. Check the warnings on this tab.":"Added. It replaces any phase on those dates."); },
   delBlock:d=>{ F().plan=F().plan.filter(b=>b.id!==d.id); commit(); },
   newMeal:()=>{ U.building=true; U.draft=[]; U.pickQty=""; render(); },
   cancelMeal:()=>{ U.building=false; U.draft=[]; render(); },
@@ -2285,9 +2273,6 @@ const A={
     F().foods.push({id:fid(),name,cat:$("#fd-fcat").value,k,p,c,f:fa,unit:(un&&ug>0)?{name:un,g:ug}:null}); U.addingFood=false; commit(); toast("Food added"); },
   delFood:d=>{ F().foods=F().foods.filter(x=>x.id!==d.id); commit(); },
   importUK:()=>{ const add=ukMissing(); if(!add.length) return toast("Already added."); add.forEach(r=>F().foods.push(ukFood(r))); commit(); toast("Added "+add.length+" foods"); },
-  saveSetup:()=>{
-    const el=$("#fd-fb"), p=F().profile; if(p&&el&&PHASES[el.value]) p.fallback=el.value;
-    logCurrentWeight(); commit(); toast("Saved"); },
   saveAbout:()=>{
     const dob=$("#fd-dob").value, cm=Math.round(num($("#fd-cm").value,0)*10)/10, old=F().profile, age=dob?ageOn(dob,today()):(old&&!old.dob?old.age:null);
     if(age==null) return toast("Enter your date of birth."); if(age<13||age>110) return toast("Check your date of birth. Age must be between 13 and 110."); if(cm<100||cm>250) return toast("Enter your height in cm (100–250).");
@@ -2298,7 +2283,7 @@ const C={
     if(!logCurrentWeight()) return;
     U.open.targets=true; save(); toast("Weight saved");
     /* short delay so a tap on Save still lands; unsaved details are kept across the redraw */
-    setTimeout(()=>{ const keep=["fd-dob","fd-cm","fd-sex","fd-act","fd-fb"].map(id=>[id,$("#"+id)]).filter(x=>x[1]).map(([id,el])=>[id,el.value]); render(); keep.forEach(([id,val])=>{ const el=$("#"+id); if(el) el.value=val; }); },300);
+    setTimeout(()=>{ const keep=["fd-dob","fd-cm","fd-sex","fd-act"].map(id=>[id,$("#"+id)]).filter(x=>x[1]).map(([id,el])=>[id,el.value]); render(); keep.forEach(([id,val])=>{ const el=$("#"+id); if(el) el.value=val; }); },300);
   },
   planPhase:el=>{ U.planPhase=el.value; render(); },
   blockPhase:el=>{
@@ -3280,7 +3265,7 @@ function trainHTML(){
   const body = cards
     ? `${sum}<div class="exgrid">${cards}</div>
       <div class="datefoot"><span>Trained</span><input type="date" data-date value="${esc(L&&L.date||"")}"></div>`
-    : `<div class="card emptycard">Nothing planned yet for <b>Session ${s}</b>.<br>Pick its exercises once under Plan, Sessions and they'll appear here every week.<br><button class="btn primary" data-goplan="${s}">Open Plan</button></div>`;
+    : `<div class="card emptycard">Nothing planned yet for <b>Session ${s}</b>.<br>Pick its exercises once under Plan, Block and they'll appear here every week.<br><button class="btn primary" data-goplan="${s}">Open Plan</button></div>`;
   const _b=state.block, _base=progById(_b.progId), _pn=_b.name||"My block";
   const progline=`<div class="progline"><span class="k disp">Programme</span><b>${esc(_pn)}</b>${_base&&_base.name!==_pn?`<span class="from">from ${esc(_base.name)}</span>`:""}</div>`;
   return `
@@ -3483,8 +3468,8 @@ function presetsHTML(){
 }
 
 /* ================= PLAN ================= */
-const planView=()=>["sessions","programmes","library"].includes(state.planView)?state.planView:"block";
-function planNav(){ return `<div class="fd-seg" role="tablist" aria-label="Plan sections" style="margin-top:10px">${[["block","Block"],["sessions","Sessions"],["programmes","Programmes"],["library","Library"]].map(([k,l])=>`<button data-pview="${k}" aria-pressed="${planView()===k}">${l}</button>`).join("")}</div>`; }
+const planView=()=>["programmes","library"].includes(state.planView)?state.planView:"sessions";
+function planNav(){ return `<div class="fd-seg" role="tablist" aria-label="Plan sections" style="margin-top:10px">${[["sessions","Block"],["programmes","Programmes"],["library","Library"]].map(([k,l])=>`<button data-pview="${k}" aria-pressed="${planView()===k}">${l}</button>`).join("")}</div>`; }
 /* open the session editor, from the top of the page */
 /* the editor lists only days in use (plus ones just added); day letters never shift, because logged sets are stored against them */
 function usedDays(){ return SESSIONS.filter(s=>(state.addedDays||[]).includes(s)||[1,2,3].some(m=>SLOTS.some(sl=>slotShown(slotPlan(s,m,sl.id))))); }
@@ -3508,12 +3493,11 @@ function programmesHTML(){
 function currentBlockHTML(){
   const b=state.block, st=blockStats(state.plan,state.logs), base=progById(b.progId);
   return `<div class="card">
-    <div class="disp" style="font-size:15px">Current block</div>
-    <div class="blockrow"><label class="fld"><span class="fl">Block name</span><input id="blockname" value="${esc(b.name)}"></label>
+    <div class="blockrow"><label class="fld wide"><span class="fl">Block name</span><input id="blockname" value="${esc(b.name)}"></label>
     <label class="fld"><span class="fl">Length</span><select id="blockweeks">${[2,3,4,5,6,7,8,9,10,11,12].map(n=>`<option value="${n}"${n===BW()?" selected":""}>${n} weeks</option>`).join("")}</select></label>
     <label class="fld"><span class="fl">Start date</span><input id="blockstart" type="date" value="${esc(b.start)}"></label></div>
     <div class="hint">${st.sessions}/${st.planned} sessions done · ${st.sets} sets logged${base?` · from “${esc(base.name)}”`:""}</div>
-    <div class="formline" style="margin-top:10px"><button class="btn" data-viewpg="">View plan</button><button class="btn primary" id="saveprog">Save plan as programme</button><button class="btn" id="endblock">End block…</button></div>
+    <div class="blockbtns"><button class="btn primary" id="saveprog">Save programme</button><button class="btn" id="endblock">End block…</button></div>
   </div>`;
 }
 /* weekly set targets per muscle: [low end of the target, upper marker, top of the target]. Back and Delts add up the app's finer muscles. */
@@ -3614,8 +3598,7 @@ function planHTML(){
   const view=planView();
   if(view==="programmes") return planNav()+programmesHTML();
   if(view==="library") return planNav()+libraryHTML();
-  if(view==="block") return planNav()+currentBlockHTML()+Food.blockPlanHTML(state.block.start,BW());
-  let out=planNav();
+  let out=planNav()+currentBlockHTML()+Food.blockPlanHTML(state.block.start,BW())+`<div class="sect disp">Sessions</div>`;
   const days=editDays();
   for(const s of days){
     const open=state.planOpen===s, mm=Math.min(Math.max(1,state.pos.m||1),MONTHS());   // shows the month you are training
@@ -3665,7 +3648,6 @@ function planHTML(){
     out+=`<div class="acc"><button data-acc="${s}" aria-expanded="${open}"><span class="disp" style="font-size:16px">Session ${s}</span><span class="st num">${filled} exercise${filled===1?"":"s"}${toPick?" · "+toPick+" to pick":""}${toCheck?" · "+toCheck+" to check":""}</span></button>${body}</div>`;
   }
   if(days.length<SESSIONS.length) out+=`<button class="btn addslot" id="addday">＋ Add another day</button>`;
-  out+=`<button class="btn primary" id="saveprog" style="width:100%; margin-top:10px">Save plan as programme</button>`;
   const wm=weekMuscles(vs.m,vs.w);
   out+=`<div class="sect disp">Weekly sets by muscle</div>
   <div class="card">
