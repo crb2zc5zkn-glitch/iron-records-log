@@ -211,41 +211,46 @@ body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-in
 .mtabs{display:flex; gap:6px; margin:10px 0}
 .mtabs button{font-size:13px; font-weight:600; color:var(--muted); padding:5px 12px; border:1px solid var(--line); border-radius:99px; background:var(--card2)}
 .mtabs button[aria-pressed="true"]{background:var(--ink); color:var(--bg); border-color:var(--ink)}
-.planslot{padding:10px 0 12px; border-top:1px solid var(--line)}
+.planslot{margin-top:10px; padding:8px 10px 10px; border:1px solid var(--line); border-radius:14px; background:var(--card)}
 .slothead{display:flex; align-items:center; margin-bottom:4px}
 .slothead .exno{display:inline-flex; align-items:center; gap:5px; font-size:13px}
 .slothead .slotrm{margin-left:auto; width:34px; height:28px; border-radius:8px; font-size:15px; color:var(--muted)}
-.tier.grp{color:var(--accent)} .tier.grp .plate{border-color:var(--accent)}
-.exrow{display:grid; grid-template-columns:96px minmax(0,1fr); gap:6px; margin-bottom:8px}
-.exrow .chipsel.grp{padding:6px 7px; justify-content:space-between}
-.exrow .chipsel.grp>span{white-space:normal; font-size:12.5px; font-weight:700; line-height:1.2; color:var(--muted)}
 .chipsel{position:relative; display:flex; align-items:center; gap:6px; min-width:0; background:var(--card2); border:1px solid var(--line); border-radius:8px}
 .chipsel::after{content:""; flex:none; width:6px; height:6px; margin:0 2px 3px 0; border-right:2px solid var(--muted); border-bottom:2px solid var(--muted); transform:rotate(45deg)}
 .chipsel>span{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 .chipsel select{position:absolute; inset:0; width:100%; height:100%; opacity:0; font-size:16px; cursor:pointer}
 .chipsel:focus-within{outline:2px solid var(--accent); outline-offset:1px}
-.chipsel.exbig{min-height:52px; padding:7px 10px; justify-content:space-between}
-.chipsel.exbig>span{white-space:normal; font-size:18px; font-weight:700; line-height:1.2; color:var(--ink)}
-.chipsel.exbig.empty>span{color:var(--muted); font-weight:600}
-@media(min-width:700px){.exrow{grid-template-columns:170px minmax(0,1fr); gap:10px} .exrow .chipsel.grp{padding:6px 12px} .exrow .chipsel.grp>span{font-size:14px}}
-.planslot .fields{gap:8px}
-.planslot .fl{margin-bottom:2px; font-size:10.5px}
-.planslot .fields select{min-height:40px; padding-top:5px; padding-bottom:5px}
-.planslot .fields .rrange select{width:72px; min-height:40px}
-.planslot .slotnotes:empty{display:none}
-.planslot .slotnotes .guide,.planslot .slotnotes .styletip{margin-top:0}
-.planslot .slotnotes .styletip{margin-top:3px}
-.chipsel.exbig>span small{display:block; margin-top:2px; font-size:12.5px; font-weight:600; color:var(--accent)}
 .wavetiles{list-style:none; padding:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px}
-.wavetiles li{display:flex; flex-direction:column; align-items:center; gap:2px; padding:7px 2px; border-radius:10px; background:var(--card); border:1px solid var(--line); border-top:4px solid var(--accent-fill); text-align:center; line-height:1.2}
-.wavetiles li.w1{border-top-color:color-mix(in srgb,var(--accent-fill) 40%,var(--line))} .wavetiles li.w2{border-top-color:var(--accent-fill)} .wavetiles li.w3{border-top-color:var(--accent)}
+.wavetiles li{display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 2px; border-radius:10px; background:var(--card); border:1px solid var(--line); border-top:4px solid var(--accent-fill); text-align:center; line-height:1.2}
 .wavetiles .wh{font-size:10px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--muted)}
-.wavetiles b{font-size:19px; font-weight:800; color:var(--ink); white-space:nowrap}
+.wavetiles b{font-size:17px; font-weight:800; color:var(--ink); white-space:nowrap}
 .wavetiles .wf{font-size:11.5px; font-weight:600; color:var(--muted)}
-.planslot .toprow{grid-column:1/-1; display:grid; grid-template-columns:70px minmax(0,1fr) 92px; gap:6px}
-.chipsel.pick{height:40px; padding:0 7px; justify-content:space-between; font-size:14px; font-weight:600}
-@media(min-width:700px){.planslot .toprow{grid-template-columns:110px minmax(0,1fr) 150px; gap:10px} .chipsel.pick{padding:0 12px; font-size:15px}}
-.addslot{width:100%; min-height:44px; margin-top:4px}
+.tier.grp{color:var(--accent)} .tier.grp .plate{border-color:var(--accent)}
+/* every control in the editor is the same height, shape and text size, on one grid */
+.pgrid{--h:44px; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; align-items:end}
+.pgrid .fl{margin-bottom:3px; font-size:10.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.pgrid .c-ex,.pgrid .c-method{grid-column:span 2}
+.pgrid .c-wide,.pgrid .slotmeta,.pgrid .slotnotes,.pgrid .pwinfo{grid-column:1/-1}
+.pgrid .chipsel,.pgrid .rrange,.pgrid .kgbox{width:100%; height:var(--h); background:var(--card2); border:1px solid var(--line); border-radius:10px}
+.pgrid .chipsel{padding:0 10px; justify-content:space-between; font-size:15px; font-weight:600; color:var(--ink)}
+.pgrid .chipsel.grp>span{white-space:normal; font-size:12.5px; line-height:1.15}
+@media(max-width:379px){.pgrid .chipsel{padding:0 7px; gap:3px; font-size:14px} .pgrid .chipsel::after{width:5px; height:5px; margin-right:1px}}
+.pgrid .chipsel.exbig{height:auto; min-height:var(--h); padding-top:3px; padding-bottom:3px}
+.pgrid .chipsel.exbig>span{white-space:normal; line-height:1.15}
+.pgrid .chipsel.exbig.empty>span{color:var(--muted)}
+.pgrid .rrange{display:flex; align-items:center; gap:0; padding:0 4px; color:var(--muted)}
+.pgrid .fields select,.pgrid .rrange select{-webkit-appearance:none; appearance:none; flex:1; width:0; min-width:0; height:100%; padding:0; border:0; background:transparent; text-align:center; text-align-last:center; font-size:16px; font-weight:600; color:var(--ink)}
+.pgrid .rrange::after{content:""; flex:none; width:6px; height:6px; margin:0 6px 3px 2px; border-right:2px solid var(--muted); border-bottom:2px solid var(--muted); transform:rotate(45deg)}
+.pgrid .kgbox{display:flex; align-items:center; padding-right:10px}
+.pgrid .kgbox input{flex:1; width:0; min-width:0; height:100%; padding:0 4px 0 10px; border:0; background:transparent; font-size:16px; font-weight:600}
+.pgrid .kgbox span{font-size:13px; color:var(--muted)}
+.pgrid .srs{display:grid; grid-template-columns:repeat(auto-fill,minmax(68px,1fr)); gap:6px}
+.pgrid .rp{width:auto} .pgrid .rp input{width:100%; height:var(--h); padding-left:2px; padding-right:2px; font-size:15px; font-weight:600; text-align:center}
+.slotmeta{display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; font-size:12.5px; color:var(--muted)}
+.slotmeta b{color:var(--ink); font-weight:700} .slotmeta .gd{color:var(--accent); font-weight:600}
+.slotmeta .uselast{margin-left:auto; padding:5px 10px; border-radius:99px; background:var(--accent-soft); color:var(--accent); font-size:12px; font-weight:700}
+.slotnotes .styletip{margin-top:0} .slotnotes:has(.styletip:empty):not(:has(.wavewarn)){display:none}
+@media(min-width:700px){.pgrid{grid-template-columns:repeat(6,minmax(0,1fr))} .pgrid .c-ex{grid-column:span 5} .pgrid .c-method{grid-column:span 2} .pgrid .chipsel.grp>span{font-size:13px}}
 .fields{display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:10px}
 .fld.m5{grid-column:span 5} .fld.m7{grid-column:span 7} .fld.m8{grid-column:span 8} .fld.m4{grid-column:span 4}
 .setline{display:flex; gap:8px; align-items:flex-end}
@@ -2348,7 +2353,7 @@ function renameExercises(){
   plan(state.plan); logs(state.logs); keyed(state.exMeta,a=>a);
   for(const pg of state.programmes||[]) plan(pg.plan);
   for(const b of state.blocks||[]){ plan(b.plan); logs(b.logs); }
-  if(state.block) keyed(state.block.orm,lower);
+  if(state.block){ keyed(state.block.orm,lower); keyed(state.block.sw,lower); }
   if(state.trendEx) state.trendEx=renameEx(state.trendEx);
   const lib=state.library||{};
   for(const g in lib){ const seen=new Set(); lib[g]=lib[g].map(renameEx).filter(e=>{ const k=normName(e); if(seen.has(k)||DROPPED.includes(e)) return false; seen.add(k); return true; }); }
@@ -2580,6 +2585,25 @@ function pwRow(p,abs){
   const L=p.pw.length, row=p.pw[p.pwCycle?((abs-1)%L):(abs-1)];
   return row&&row.length?row:null;
 }
+/* the weight you start an exercise on this block; kept per exercise on the block, like the 1RMs */
+function startOf(ex){ const o=state.block&&state.block.sw; const v=o&&ex?parseFloat(o[normName(ex)]):NaN; return v>0?v:null; }
+/* the most recent logged sets of an exercise, from this block or an archived one */
+function lastPerf(ex){
+  if(!ex) return null; const key=normName(ex); let best=null;
+  const scan=(plan,logs,rank)=>{ for(const k in logs||{}){ const [m,w,s]=k.split("-"), L=logs[k];
+    for(const id in L.rows||{}){ const r=L.rows[id], q=plan&&plan[s]&&plan[s][+m]&&plan[s][+m][id], name=r.ex||(q&&q.ex);
+      if(!name||normName(name)!==key) continue;
+      const oks=(r.sets||[]).filter(okSet); if(!oks.length) continue;
+      const c={date:L.date||"",rank:rank*100+(+m-1)*4+(+w),oks};
+      if(!best||(c.date&&best.date&&c.date!==best.date?c.date>best.date:c.rank>best.rank)) best=c; } } };
+  (state.blocks||[]).forEach((b,i)=>scan(b.plan,b.logs,i)); scan(state.plan,state.logs,(state.blocks||[]).length+1);
+  if(!best) return null;
+  const ws=best.oks.map(x=>parseFloat(x.w)).filter(v=>!isNaN(v));
+  best.top=ws.length?Math.max(...ws):null;
+  const same=ws.length===best.oks.length&&ws.every(v=>v===ws[0]);
+  best.text=same?fmtKg(ws[0])+" kg × "+best.oks.map(x=>x.r).join(", "):best.oks.map(x=>(isNaN(parseFloat(x.w))?"":fmtKg(parseFloat(x.w))+"×")+x.r).join(", ");
+  return best;
+}
 function ormOf(p){ const o=state.block&&state.block.orm; const v=o&&p.ex?parseFloat(o[normName(p.ex)]):NaN; return v>0?v:null; }
 function pctW(p,abs,pct){
   const o=ormOf(p); if(o==null) return null;
@@ -2787,7 +2811,8 @@ function waveProgress(m,w,s,slot,p,inc){
       :"Wave week "+cur.pos+": loads built from last wave, "+scheme;
     return out(first,d,msg,clean||cur.pos>1);
   }
-  return {ref:null,up:false,delta:()=>0,msg:"Wave week "+cur.pos+": "+scheme+". Pick a weight you can lift for every rep at RPE "+rx.rpe+" or easier."};
+  const sw=startOf(exAt(s,m,w,slot));
+  return {ref:null,up:false,delta:()=>0,msg:"Wave week "+cur.pos+": "+scheme+(sw!=null?", built on your starting weight of "+fmtKg(sw)+" kg.":". Pick a weight you can lift for every rep at RPE "+rx.rpe+" or easier.")};
 }
 /* what the slot's method says about earlier sessions: {ref: session to build on, delta(setIndex)->kg to add, up, msg} */
 function progressFor(m,w,s,slot){
@@ -2839,7 +2864,12 @@ function suggestW(m,w,s,slot,i){
   }else if(i!==ref&&rl&&rl.sets&&has(rl.sets[ref])){
     return {v:fmtKg(roundW(parseFloat(rl.sets[ref].w)*styleMult(style,i,n)/styleMult(style,ref,n))),up:false};
   }
-  const pr=progressFor(m,w,s,slot), ls=pr.ref; if(!ls) return null;
+  const pr=progressFor(m,w,s,slot), ls=pr.ref;
+  if(!ls){   // nothing logged in this block yet: build on the starting weight
+    const sw=startOf(exAt(s,m,w,slot)); if(sw==null) return null;
+    const step=isWave(p)?(parseFloat(p.prog)||0)*(wavePos(absWeek(m,w),true).pos-1):0, mult=shaped?styleMult(style,i,n)/styleMult(style,ref,n):1;
+    return {v:fmtKg(shaped?roundW((sw+step)*mult):sw+step),up:false};
+  }
   const pick=k=>(ls.sets[k]&&okSet(ls.sets[k]))?ls.sets[k]:ls.oks[ls.oks.length-1];
   const k0=shaped?ref:i, base=parseFloat(pick(k0).w); if(isNaN(base)) return null;
   const d=pr.delta(k0);
@@ -3039,7 +3069,7 @@ function mergeDocs(L,R){
   out.library=cp(base.library); out.exMeta=cp(base.exMeta||{}); out.hiddenPresets=cp(base.hiddenPresets||[]); out.name=base.name||L.name||R.name||"";
   if(L.block.id===R.block.id){
     out.block=cp(base.block); out.plan=cp(base.plan); out.logs={};
-    { const other=base===L?R:L; if(other.block.orm||base.block.orm) out.block.orm=Object.assign({},other.block.orm,base.block.orm); }   // 1RMs: keep ones only the other device has
+    { const other=base===L?R:L; for(const f of ["orm","sw"]) if(other.block[f]||base.block[f]) out.block[f]=Object.assign({},other.block[f],base.block[f]); }   // 1RMs: keep ones only the other device has
     for(const k of new Set([...Object.keys(L.logs||{}),...Object.keys(R.logs||{})])){
       const a=(L.logs||{})[k], b=(R.logs||{})[k], ta=(L.sm.logs||{})[k]||0, tb=(R.sm.logs||{})[k]||0;
       out.logs[k]=cp((!b||(a&&ta>=tb))?a:b); sm.logs[k]=Math.max(ta,tb);
@@ -3548,11 +3578,11 @@ function pwTableHTML(sess,m,slot,k){
 function waveSel(p,k){
   const cur=slotRange(p), mixed=!cur, [lo,hi]=mixed?[0,0]:repRange(cur), top=Math.max(30,hi);
   const sel=(attr,from,to,val,label)=>`<select ${attr}="${k}" aria-label="${label}">${mixed?`<option value="" selected disabled>–</option>`:""}${Array.from({length:to-from+1},(_,i)=>i+from).map(n=>`<option${n===val?" selected":""}>${n}</option>`).join("")}</select>`;
-  return `<div class="rrange">${sel("data-wlo",1,top-2,lo,"Wave range, lowest reps")}<span>to</span>${sel("data-whi",3,top,hi,"Wave range, highest reps")}<span>reps</span></div>`;
+  return `<div class="rrange">${sel("data-wlo",1,top-2,lo,"Wave range, lowest reps")}<span>–</span>${sel("data-whi",3,top,hi,"Wave range, highest reps")}</div>`;
 }
 function totalSel(p,k){
   const cur=totalGoal(p), vals=[...new Set(Array.from({length:40},(_,i)=>(i+1)*5).concat(cur))].sort((a,b)=>a-b);
-  return `<div class="rrange"><select data-ptotal="${k}" aria-label="Total reps target">${vals.map(n=>`<option${n===cur?" selected":""}>${n}</option>`).join("")}</select><span>reps in total</span></div>`;
+  return `<div class="rrange"><select data-ptotal="${k}" aria-label="Total reps target">${vals.map(n=>`<option${n===cur?" selected":""}>${n}</option>`).join("")}</select></div>`;
 }
 function repsTip(p){ return "Do "+totalGoal(p)+" reps in "+fullSets(p)+" sets or fewer to earn the weight jump (less assistance on an assisted machine). If it takes more sets, finish the target and keep the load."; }
 /* double progression: one rep range for every set */
@@ -3560,12 +3590,12 @@ function rangeSel(p,k){
   const cur=slotRange(p), mixed=!cur, [lo,hi]=mixed?[0,0]:repRange(cur), top=Math.max(30,hi);
   const sel=(attr,val,label)=>`<select ${attr}="${k}" aria-label="${label}">${mixed?`<option value="" selected disabled>–</option>`:""}${Array.from({length:top},(_,i)=>i+1).map(n=>`<option${n===val?" selected":""}>${n}</option>`).join("")}</select>`;
   const now=mixed?setReps(p,parseInt(p.sets)||3).join(" / "):"";
-  return `<div class="rrange">${sel("data-rlo",lo,"Lowest reps")}<span>to</span>${sel("data-rhi",hi,"Highest reps")}<span>reps</span></div>${mixed?`<div class="styletip">Your sets differ now (${esc(now)}). Choosing a range here applies it to every set.</div>`:""}`;
+  return `<div class="rrange">${sel("data-rlo",lo,"Lowest reps")}<span>–</span>${sel("data-rhi",hi,"Highest reps")}</div>${mixed?`<div class="styletip">Your sets differ now (${esc(now)}). Choosing a range here applies it to every set.</div>`:""}`;
 }
 function waveTip(s,m,slot){
-  const p=state.plan[s][m][slot], inc=parseFloat(p.prog)||0;
+  const p=state.plan[s][m][slot], inc=parseFloat(p.prog)||0, sw=startOf(p.ex);
   const tile=(head,rx,foot,cls)=>`<li class="${cls}"><span class="wh">${head}</span><b>${esc(String(rx.sets))} × ${esc(String(rx.reps))}</b><span class="wf">${foot}</span></li>`;
-  return `<ol class="wavetiles">${[1,2,3].map(n=>tile("Week "+n,waveRx(p,n,9),n===1?"Start":(inc?"+"+fmtKg(inc*(n-1))+" kg":"Same kg"),"w"+n)).join("")}</ol>${inc?"":'<div class="styletip">Choose a weight jump.</div>'}`;
+  return `<ol class="wavetiles">${[1,2,3].map(n=>tile("Week "+n,waveRx(p,n,9),sw!=null?fmtKg(sw+inc*(n-1))+" kg":(n===1?"Start":(inc?"+"+fmtKg(inc*(n-1))+" kg":"Same kg")),"w"+n)).join("")}</ol>${inc?"":'<div class="styletip">Choose a weight jump.</div>'}`;
 }
 /* the editor only lists slots in use; slot ids never shift, because logged sets are stored against them */
 const slotShown=p=>!!(p.ex||p.grp||p.added);
@@ -3614,7 +3644,7 @@ function planHTML(){
         const p=slotPlan(s,mm,sl.id), k=s+"|"+mm+"|"+sl.id, d=TIER_DEF[p.tier];
         const fld=(label,ctl,cls)=>`<label class="fld${cls?" "+cls:""}"><span class="fl">${label}</span>${ctl}</label>`;
         const grpSel=`<span class="chipsel grp"><span aria-hidden="true">${esc(slotGroup(p)||"Any group")}</span><select data-pick="${k}" aria-label="Group for exercise ${i+1}">${groupOptions(slotGroup(p),"Any group")}</select></span>`;
-        const exSel=`<span class="chipsel exbig${p.ex?"":" empty"}"><span aria-hidden="true">${esc(p.ex||"Choose exercise")}${p.ex&&!isReps(p)&&TYPES[typeOf(p.ex,p.grp)].guide?`<small>Guide ${TYPES[typeOf(p.ex,p.grp)].guide.replace("-","–")} reps</small>`:""}</span><select data-ex="${k}" aria-label="Exercise ${i+1}">${libOptions(p.ex,slotGroup(p))}</select></span>`;
+        const exSel=`<span class="chipsel exbig${p.ex?"":" empty"}"><span aria-hidden="true">${esc(p.ex||"Choose exercise")}</span><select data-ex="${k}" aria-label="Exercise ${i+1}">${libOptions(p.ex,slotGroup(p))}</select></span>`;
         const setOpts=[["","Auto"]].concat([1,2,3,4,5,6,7,8,9,10,11,12].map(n=>[String(n),String(n)]));
         const box=(text,sel)=>`<span class="chipsel pick"><span aria-hidden="true">${esc(text)}</span>${sel}</span>`;
         const setsSel=box(p.sets?String(p.sets):"Auto",`<select data-ssets="${k}" aria-label="Number of sets">${setOpts.map(([v,l])=>`<option value="${v}" ${String(p.sets||"")===v?"selected":""}>${l}</option>`).join("")}</select>`);
@@ -3627,16 +3657,22 @@ function planHTML(){
         const isPw=!!(p.pw&&p.pw.length);
         rows+=`<div class="planslot">
           <div class="slothead tier grp"><span class="exno disp"><span class="plate"></span>Exercise ${i+1}</span><button class="slotrm" data-slotrm="${k}" aria-label="Remove exercise ${i+1}">✕</button></div>
-          <div class="exrow">${grpSel}${exSel}</div>
-          <div class="fields">
+          <div class="pgrid">
+            ${fld("Group",grpSel,"c-grp")}${fld("Exercise",exSel,"c-ex")}
             ${isPw?pwTableHTML(s,mm,sl.id,k)
             :(()=>{
               const listed=!isWave(p)&&!isReps(p)&&method.id!=="Double progression";
-              const label=isWave(p)?"Wave range":(isReps(p)?"Total reps":(listed?"Reps per set":"Rep range"));
+              const label=isReps(p)?"Total reps":(listed?"Reps per set":"Reps");
               const ctl=isWave(p)?waveSel(p,k):(isReps(p)?totalSel(p,k):(listed?`<div class="srs">${repIns}</div>`:rangeSel(p,k)));
-              return `<div class="toprow">${fld(isReps(p)?"Set limit":"Sets",setsSel)}${fld("Method",methodSel)}${fld("Weight jump",progSel)}</div>
-            <div class="fld wide"><span class="fl">${label}</span>${ctl}</div>
-            <div class="fld wide slotnotes">${waveIssue(p)?`<div class="wavewarn" role="alert">${esc(waveIssue(p))}</div>`:""}<div class="styletip" ${isWave(p)?`data-wavetip="${k}"`:""}>${isWave(p)?waveTip(s,mm,sl.id):esc(isReps(p)?repsTip(p):method.tip)}</div></div>`;
+              const sw=startOf(p.ex), last=lastPerf(p.ex), t=p.ex?TYPES[typeOf(p.ex,p.grp)]:null;
+              const startIn=`<span class="kgbox"><input class="num" type="text" inputmode="decimal" data-startw="${k}" value="${sw==null?"":fmtKg(sw)}" placeholder="${last&&last.top!=null?fmtKg(last.top):"–"}" aria-label="Starting weight in kg"${p.ex?"":" disabled"}><span>kg</span></span>`;
+              const guide=t&&t.guide&&!isReps(p)?`<span class="gd">Guide ${t.guide.replace("-","–")} reps</span>`:"";
+              const lastTxt=!p.ex?"":(last?`<span>Last: <b class="num">${esc(last.text)}</b>${last.date?" · "+esc(shortDate(last.date).replace(/ \d{4}$/,"")):""}</span>${last.top!=null&&last.top!==sw?`<button class="uselast" data-uselast="${k}">Start at ${fmtKg(last.top)} kg</button>`:""}`:`<span>Not logged yet</span>`);
+              return `${fld(isReps(p)?"Set limit":"Sets",setsSel,"c-sets")}${fld("Method",methodSel,"c-method")}
+            <div class="fld ${listed?"c-wide":"c-reps"}"><span class="fl">${label}</span>${ctl}</div>
+            ${fld("Weight jump",progSel,"c-jump")}${fld("Start weight",startIn,"c-start")}
+            ${guide||lastTxt?`<div class="slotmeta">${guide}${lastTxt}</div>`:""}
+            <div class="slotnotes">${waveIssue(p)?`<div class="wavewarn" role="alert">${esc(waveIssue(p))}</div>`:""}<div class="styletip" ${isWave(p)?`data-wavetip="${k}"`:""}>${isWave(p)?waveTip(s,mm,sl.id):esc(isReps(p)?repsTip(p):method.tip)}</div></div>`;
             })()}
           </div>
         </div>`;
@@ -4220,7 +4256,13 @@ function wire(){
       if(!sel.value&&p.ex) p.pick=groupOf(p.ex,p.grp);
       p.ex=sel.value; p.added=true; if(p.ex){ p.grp=findGroup(p.ex)||p.grp; delete p.pick; } applyExercise(p); spread(s,mth,slot,was); save(); render(); }));
 
-    v.querySelectorAll("[data-prog]").forEach(sel=>sel.addEventListener("change",()=>{ const [s,mth,slot]=sel.dataset.prog.split("|"); state.plan[s][mth][slot].prog=parseFloat(sel.value)||0; spread(s,mth,slot,state.plan[s][mth][slot].ex); save(); }));
+    const setStart=(k,val)=>{ const [ss,mm,sid]=k.split("|"), ex=state.plan[ss][+mm][sid].ex; if(!ex) return;
+      if(!state.block.sw) state.block.sw={};
+      if(val>0) state.block.sw[normName(ex)]=val; else delete state.block.sw[normName(ex)];
+      save(); rerender(); };
+    v.querySelectorAll("[data-startw]").forEach(inp=>inp.addEventListener("change",()=>setStart(inp.dataset.startw,parseFloat(String(inp.value).replace(",",".")))));
+    v.querySelectorAll("[data-uselast]").forEach(b=>b.addEventListener("click",()=>{ const k=b.dataset.uselast, [ss,mm,sid]=k.split("|"), l=lastPerf(state.plan[ss][+mm][sid].ex); if(l) setStart(k,l.top); }));
+    v.querySelectorAll("[data-prog]").forEach(sel=>sel.addEventListener("change",()=>{ const [s,mth,slot]=sel.dataset.prog.split("|"); state.plan[s][mth][slot].prog=parseFloat(sel.value)||0; spread(s,mth,slot,state.plan[s][mth][slot].ex); save(); rerender(); }));
     v.querySelectorAll("[data-ssets]").forEach(sel=>sel.addEventListener("change",()=>{ const [s,mth,slot]=sel.dataset.ssets.split("|"); const p=state.plan[s][mth][slot]; const n0=parseInt(p.sets)||3, base=p.base||setReps(p,n0)[anchorIdx(p.style||"Straight sets",n0)]; delete p.setsBase; p.sets=sel.value===""?"":parseInt(sel.value); const n=parseInt(p.sets)||3; p.sr=(p.style&&p.style!=="Straight sets")?styleReps(p.style,base,n):setReps(p,n); p.reps=p.sr[0]; spread(s,mth,slot,p.ex); save(); render(); }));
     v.querySelectorAll("[data-srep]").forEach(inp=>inp.addEventListener("change",()=>{ const [s,mth,slot,i]=inp.dataset.srep.split("|"); const p=state.plan[s][mth][slot]; const n=parseInt(p.sets)||3; p.sr=setReps(p,n); const val=inp.value.trim().replace(/\s+/g,""); if(/\d/.test(val)){ p.sr[+i]=val; if(+i===anchorIdx(p.style||"Straight sets",n)) p.base=val; } else inp.value=p.sr[+i]; p.reps=p.sr[0]; p.tier=tierFromReps(p.base||p.reps); spread(s,mth,slot,p.ex); save(); }));
     const cl=$("#c-load"), cr=$("#c-reps"), co=$("#c-out");
