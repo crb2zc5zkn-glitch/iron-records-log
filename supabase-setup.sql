@@ -53,3 +53,6 @@ end $$;
 drop trigger if exists bp5_state_history on public.bp5_state;
 create trigger bp5_state_history before update on public.bp5_state
   for each row execute function public.bp5_keep_history();
+
+-- The history function only runs from the trigger; nobody needs to call it directly.
+revoke execute on function public.bp5_keep_history() from public, anon, authenticated;
