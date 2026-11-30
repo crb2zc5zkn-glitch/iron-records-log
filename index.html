@@ -235,7 +235,9 @@ body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-in
 .planslot .slotnotes:empty{display:none}
 .planslot .slotnotes .guide,.planslot .slotnotes .styletip{margin-top:0}
 .planslot .slotnotes .styletip{margin-top:3px}
-@media(min-width:700px){.planslot .fields .f-sets{grid-column:span 2} .planslot .fields .f-method{grid-column:span 4} .planslot .fields .f-range{grid-column:span 4} .planslot .fields .f-jump{grid-column:span 2}}
+.planslot .toprow{grid-column:1/-1; display:grid; grid-template-columns:70px minmax(0,1fr) 92px; gap:6px}
+.chipsel.pick{height:40px; padding:0 7px; justify-content:space-between; font-size:14px; font-weight:600}
+@media(min-width:700px){.planslot .toprow{grid-template-columns:110px minmax(0,1fr) 150px; gap:10px} .chipsel.pick{padding:0 12px; font-size:15px}}
 .addslot{width:100%; min-height:44px; margin-top:4px}
 .fields{display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:10px}
 .fld.m5{grid-column:span 5} .fld.m7{grid-column:span 7} .fld.m8{grid-column:span 8} .fld.m4{grid-column:span 4}
@@ -3565,8 +3567,9 @@ function pwTableHTML(sess,m,slot,k){
   </div>`;
 }
 function waveSel(p,k){
-  const ch=waveChoices(p.ex,p.grp), cur=slotRange(p);
-  return `<select data-wrange="${k}" aria-label="Wave range">${ch.includes(cur)?"":`<option value="" selected disabled>${esc(cur||"Mixed")} reps</option>`}${ch.map(r=>`<option value="${r}"${r===cur?" selected":""}>${r} reps</option>`).join("")}</select>`;
+  const ch=waveChoices(p.ex,p.grp), cur=slotRange(p), ok=ch.includes(cur), [lo,hi]=ok?repRange(cur):[0,0];
+  const sel=(attr,i,val,label)=>`<select ${attr}="${k}" aria-label="${label}">${ok?"":`<option value="" selected disabled>–</option>`}${ch.map(r=>{ const n=repRange(r)[i]; return `<option${n===val?" selected":""}>${n}</option>`; }).join("")}</select>`;
+  return `<div class="rrange">${sel("data-wlo",0,lo,"Wave range, lowest reps")}<span>to</span>${sel("data-whi",1,hi,"Wave range, highest reps")}<span>reps</span></div>${ok?"":`<div class="styletip">Now ${esc(cur||"a mix of")} reps. Choose either number to set a wave range.</div>`}`;
 }
 function totalSel(p,k){
   const cur=totalGoal(p), vals=[...new Set(Array.from({length:40},(_,i)=>(i+1)*5).concat(cur))].sort((a,b)=>a-b);
@@ -3621,12 +3624,14 @@ function planHTML(){
         const exSel=`<span class="chipsel exbig${p.ex?"":" empty"}"><span aria-hidden="true">${esc(p.ex||"Choose exercise")}</span><select data-ex="${k}" aria-label="Exercise ${i+1}">${libOptions(p.ex,slotGroup(p))}</select></span>`;
         const roleSel=`<span class="chipsel role"><span aria-hidden="true">${ROLES[roleOf(p)]}</span><select data-role="${k}" aria-label="Role of exercise ${i+1}">${Object.keys(ROLES).map(r=>`<option value="${r}" ${r===roleOf(p)?"selected":""}>${ROLES[r]}</option>`).join("")}</select></span>`;
         const setOpts=[["","Auto"]].concat([1,2,3,4,5,6,7,8,9,10,11,12].map(n=>[String(n),String(n)]));
-        const setsSel=`<select data-ssets="${k}" aria-label="Number of sets">${setOpts.map(([v,l])=>`<option value="${v}" ${String(p.sets||"")===v?"selected":""}>${l}</option>`).join("")}</select>`;
+        const box=(text,sel)=>`<span class="chipsel pick"><span aria-hidden="true">${esc(text)}</span>${sel}</span>`;
+        const setsSel=box(p.sets?String(p.sets):"Auto",`<select data-ssets="${k}" aria-label="Number of sets">${setOpts.map(([v,l])=>`<option value="${v}" ${String(p.sets||"")===v?"selected":""}>${l}</option>`).join("")}</select>`);
         const nSets=parseInt(p.sets)||3, srs=setReps(p,nSets);
         const repIns=srs.map((r,i)=>`<label class="rp"><span>${i+1}</span><input class="num" type="text" data-srep="${k}|${i}" value="${esc(r)}" aria-label="Reps for set ${i+1}"></label>`).join("");
         const method=methodOf(p);
-        const methodSel=`<select data-method="${k}">${METHODS.filter(x=>x.model!==WAVE||x===method||canWave(p.ex,p.grp)).map(x=>`<option ${x===method?"selected":""}>${esc(x.id)}</option>`).join("")}</select>`;
-        const progSel=`<select data-prog="${k}">${[[0,"None"],[1,"+1 kg"],[1.25,"+1.25 kg"],[2,"+2 kg"],[2.5,"+2.5 kg"],[5,"+5 kg"]].map(([v,l])=>`<option value="${v}" ${+(p.prog||0)===v?"selected":""}>${l}</option>`).join("")}</select>`;
+        const methodSel=box(method.id,`<select data-method="${k}" aria-label="Method">${METHODS.filter(x=>x.model!==WAVE||x===method||canWave(p.ex,p.grp)).map(x=>`<option ${x===method?"selected":""}>${esc(x.id)}</option>`).join("")}</select>`);
+        const jumps=[[0,"None"],[1,"+1 kg"],[1.25,"+1.25 kg"],[2,"+2 kg"],[2.5,"+2.5 kg"],[5,"+5 kg"]];
+        const progSel=box((jumps.find(x=>x[0]===+(p.prog||0))||jumps[0])[1],`<select data-prog="${k}" aria-label="Weight jump">${jumps.map(([v,l])=>`<option value="${v}" ${+(p.prog||0)===v?"selected":""}>${l}</option>`).join("")}</select>`);
         const isPw=!!(p.pw&&p.pw.length);
         rows+=`<div class="planslot">
           <div class="slothead tier ${ROLE_CLS[roleOf(p)]}"><span class="exno disp"><span class="plate"></span><span>Ex<span class="long">ercise</span> ${i+1}</span></span>${grpSel}${roleSel}<button class="slotrm" data-slotrm="${k}" aria-label="Remove exercise ${i+1}">✕</button></div>
@@ -3637,9 +3642,8 @@ function planHTML(){
               const listed=!isWave(p)&&!isReps(p)&&method.id!=="Double progression";
               const label=isWave(p)?"Wave range":(isReps(p)?"Total reps":(listed?"Reps per set":"Rep range"));
               const ctl=isWave(p)?waveSel(p,k):(isReps(p)?totalSel(p,k):(listed?`<div class="srs">${repIns}</div>`:rangeSel(p,k)));
-              return `${fld(isReps(p)?"Set limit":"Sets",setsSel,"m4 f-sets")}${fld("Method",methodSel,"m8 f-method")}
-            <div class="fld ${listed?"wide":"m8 f-range"}"><span class="fl">${label}</span>${ctl}</div>
-            ${fld("Weight jump",progSel,"m4 f-jump")}
+              return `<div class="toprow">${fld(isReps(p)?"Set limit":"Sets",setsSel)}${fld("Method",methodSel)}${fld("Weight jump",progSel)}</div>
+            <div class="fld wide"><span class="fl">${label}</span>${ctl}</div>
             <div class="fld wide slotnotes">${p.ex?`<div class="guide">${esc(isReps(p)?"Target RPE "+rpeFor(p.ex,p.tier,p.grp):guideText(p))}</div>`:""}${waveIssue(p)?`<div class="wavewarn" role="alert">${esc(waveIssue(p))}</div>`:""}<div class="styletip" ${isWave(p)?`data-wavetip="${k}"`:""}>${isWave(p)?waveTip(s,mm,sl.id):esc(isReps(p)?repsTip(p):method.tip)}</div></div>`;
             })()}
           </div>
@@ -4094,7 +4098,11 @@ function wireExtra(v){
     confirmDlg(`Remove “${p.ex}” from Session ${s}${MONTHS()>1?", Month "+m:""}?`+(n?` It has ${n} logged set${n===1?"":"s"} this month. They stay saved, but drop out of this block’s set totals.`:""),"Remove",()=>removeSlot(s,m,id));
   }));
   v.querySelectorAll("[data-ptotal]").forEach(sel=>sel.addEventListener("change",()=>{ const [s,mth,slot]=sel.dataset.ptotal.split("|"); state.plan[s][mth][slot].total=+sel.value; save(); rerender(); }));
-  v.querySelectorAll("[data-wrange]").forEach(sel=>sel.addEventListener("change",()=>{ const [s,mth,slot]=sel.dataset.wrange.split("|"); setSlotRange(state.plan[s][mth][slot],sel.value); save(); rerender(); }));
+  v.querySelectorAll("[data-wlo],[data-whi]").forEach(sel=>sel.addEventListener("change",()=>{
+    const isLo=sel.hasAttribute("data-wlo"), k=isLo?sel.dataset.wlo:sel.dataset.whi, [s,mth,slot]=k.split("|"), p=state.plan[s][mth][slot];
+    const r=waveChoices(p.ex,p.grp).find(x=>repRange(x)[isLo?0:1]===+sel.value);   // each wave range has its own two ends
+    if(r){ setSlotRange(p,r); save(); rerender(); }
+  }));
   v.querySelectorAll("[data-ledit]").forEach(b=>b.addEventListener("click",()=>{ const [k,i]=b.dataset.ledit.split("|"); exEditDlg(state.library[k][+i],k); }));
   v.querySelectorAll("[data-vsel]").forEach(seg=>seg.addEventListener("click",e=>{ const b=e.target.closest("button[data-v]"); if(!b) return; state.volSel[seg.dataset.vsel]=+b.dataset.v; save(); render(); }));
   const bn=v.querySelector("#blockname"); if(bn) bn.addEventListener("change",()=>{ state.block.name=bn.value.trim()||"Untitled block"; save(); });
