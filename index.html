@@ -235,6 +235,15 @@ body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-in
 .planslot .slotnotes:empty{display:none}
 .planslot .slotnotes .guide,.planslot .slotnotes .styletip{margin-top:0}
 .planslot .slotnotes .styletip{margin-top:3px}
+.chipsel.exbig>span small{display:block; margin-top:2px; font-size:12.5px; font-weight:600; color:var(--accent)}
+.wavetiles{list-style:none; padding:0; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px}
+.wavetiles li{display:flex; flex-direction:column; align-items:center; gap:2px; padding:7px 2px; border-radius:10px; background:var(--card); border:1px solid var(--line); border-top:4px solid var(--accent-fill); text-align:center; line-height:1.2}
+.wavetiles li.w1{border-top-color:color-mix(in srgb,var(--accent-fill) 40%,var(--line))} .wavetiles li.w2{border-top-color:var(--accent-fill)} .wavetiles li.w3{border-top-color:var(--accent)}
+.wavetiles li.dl{background:transparent; border-style:dashed; border-top-width:1px}
+.wavetiles .wh{font-size:10px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--muted)}
+.wavetiles b{font-size:19px; font-weight:800; color:var(--ink); white-space:nowrap}
+.wavetiles li.dl b{color:var(--muted)}
+.wavetiles .wf{font-size:11.5px; font-weight:600; color:var(--muted)}
 .planslot .toprow{grid-column:1/-1; display:grid; grid-template-columns:70px minmax(0,1fr) 92px; gap:6px}
 .chipsel.pick{height:40px; padding:0 7px; justify-content:space-between; font-size:14px; font-weight:600}
 @media(min-width:700px){.planslot .toprow{grid-template-columns:110px minmax(0,1fr) 150px; gap:10px} .chipsel.pick{padding:0 12px; font-size:15px}}
@@ -3584,8 +3593,9 @@ function rangeSel(p,k){
   return `<div class="rrange">${sel("data-rlo",lo,"Lowest reps")}<span>to</span>${sel("data-rhi",hi,"Highest reps")}<span>reps</span></div>${mixed?`<div class="styletip">Your sets differ now (${esc(now)}). Choosing a range here applies it to every set.</div>`:""}`;
 }
 function waveTip(s,m,slot){
-  const p=state.plan[s][m][slot], inc=parseFloat(p.prog)||0, txt=rx=>rx.sets+" × "+rx.reps;
-  return esc([1,2,3].map(n=>"Wk "+n+": "+txt(waveRx(p,n,9))).join(" · ")+(inc?" · +"+fmtKg(inc)+" kg a week":" · choose a Weight jump")+". Deload only if needed: "+txt(deloadRx(p))+".");
+  const p=state.plan[s][m][slot], inc=parseFloat(p.prog)||0;
+  const tile=(head,rx,foot,cls)=>`<li class="${cls}"><span class="wh">${head}</span><b>${esc(String(rx.sets))} × ${esc(String(rx.reps))}</b><span class="wf">${foot}</span></li>`;
+  return `<ol class="wavetiles">${[1,2,3].map(n=>tile("Week "+n,waveRx(p,n,9),n===1?"Start":(inc?"+"+fmtKg(inc*(n-1))+" kg":"Same kg"),"w"+n)).join("")}${tile("Deload",deloadRx(p),"If needed","dl")}</ol>${inc?"":'<div class="styletip">Choose a weight jump.</div>'}`;
 }
 /* the editor only lists slots in use; slot ids never shift, because logged sets are stored against them */
 const slotShown=p=>!!(p.ex||p.grp||p.added);
@@ -3621,7 +3631,7 @@ function planHTML(){
         const p=slotPlan(s,mm,sl.id), k=s+"|"+mm+"|"+sl.id, d=TIER_DEF[p.tier];
         const fld=(label,ctl,cls)=>`<label class="fld${cls?" "+cls:""}"><span class="fl">${label}</span>${ctl}</label>`;
         const grpSel=`<span class="chipsel grp"><span aria-hidden="true">${esc(slotGroup(p)||"Any group")}</span><select data-pick="${k}" aria-label="Group for exercise ${i+1}">${groupOptions(slotGroup(p),"Any group")}</select></span>`;
-        const exSel=`<span class="chipsel exbig${p.ex?"":" empty"}"><span aria-hidden="true">${esc(p.ex||"Choose exercise")}</span><select data-ex="${k}" aria-label="Exercise ${i+1}">${libOptions(p.ex,slotGroup(p))}</select></span>`;
+        const exSel=`<span class="chipsel exbig${p.ex?"":" empty"}"><span aria-hidden="true">${esc(p.ex||"Choose exercise")}${p.ex&&!isReps(p)&&TYPES[typeOf(p.ex,p.grp)].guide?`<small>Guide ${TYPES[typeOf(p.ex,p.grp)].guide.replace("-","–")} reps</small>`:""}</span><select data-ex="${k}" aria-label="Exercise ${i+1}">${libOptions(p.ex,slotGroup(p))}</select></span>`;
         const roleSel=`<span class="chipsel role"><span aria-hidden="true">${ROLES[roleOf(p)]}</span><select data-role="${k}" aria-label="Role of exercise ${i+1}">${Object.keys(ROLES).map(r=>`<option value="${r}" ${r===roleOf(p)?"selected":""}>${ROLES[r]}</option>`).join("")}</select></span>`;
         const setOpts=[["","Auto"]].concat([1,2,3,4,5,6,7,8,9,10,11,12].map(n=>[String(n),String(n)]));
         const box=(text,sel)=>`<span class="chipsel pick"><span aria-hidden="true">${esc(text)}</span>${sel}</span>`;
@@ -3644,7 +3654,7 @@ function planHTML(){
               const ctl=isWave(p)?waveSel(p,k):(isReps(p)?totalSel(p,k):(listed?`<div class="srs">${repIns}</div>`:rangeSel(p,k)));
               return `<div class="toprow">${fld(isReps(p)?"Set limit":"Sets",setsSel)}${fld("Method",methodSel)}${fld("Weight jump",progSel)}</div>
             <div class="fld wide"><span class="fl">${label}</span>${ctl}</div>
-            <div class="fld wide slotnotes">${p.ex?`<div class="guide">${esc(isReps(p)?"Target RPE "+rpeFor(p.ex,p.tier,p.grp):guideText(p))}</div>`:""}${waveIssue(p)?`<div class="wavewarn" role="alert">${esc(waveIssue(p))}</div>`:""}<div class="styletip" ${isWave(p)?`data-wavetip="${k}"`:""}>${isWave(p)?waveTip(s,mm,sl.id):esc(isReps(p)?repsTip(p):method.tip)}</div></div>`;
+            <div class="fld wide slotnotes">${waveIssue(p)?`<div class="wavewarn" role="alert">${esc(waveIssue(p))}</div>`:""}<div class="styletip" ${isWave(p)?`data-wavetip="${k}"`:""}>${isWave(p)?waveTip(s,mm,sl.id):esc(isReps(p)?repsTip(p):method.tip)}</div></div>`;
             })()}
           </div>
         </div>`;
