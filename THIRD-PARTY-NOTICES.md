@@ -27,3 +27,15 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Barcode scanning (`vendor/`)
+
+- `barcode-ponyfill.js`: [barcode-detector](https://github.com/Sec-ant/barcode-detector) 3.2.4, MIT, Copyright (c) 2023 Ze-Zheng Wu. Unmodified `dist/iife/ponyfill.js`.
+- `zxing_reader.wasm`: [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) 3.1.7, MIT, Copyright (c) 2023 Ze-Zheng Wu. Unmodified `dist/reader/zxing_reader.wasm`.
+  It is a build of [zxing-cpp](https://github.com/zxing-cpp/zxing-cpp), Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0).
+
+The MIT licence text above applies to the two MIT items, with their own copyright lines.
+
+## Food data
+
+Barcode lookups use [Open Food Facts](https://world.openfoodfacts.org): database under the Open Database License, product photos under CC BY-SA.
