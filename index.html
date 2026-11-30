@@ -101,7 +101,6 @@ body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-in
 .seg button .dot{display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--good); margin-left:5px; vertical-align:2px}
 .weektag{font-size:12px; color:var(--muted); margin-top:8px; display:flex; justify-content:space-between; align-items:center}
 .weektag b{color:var(--accent); font-weight:700}
-.weektag .dlbtn{flex:none; font-size:12px; padding:6px 10px} .weektag .dlbtn[aria-pressed="true"]{border-color:var(--accent); color:var(--accent)}
 .guide{margin-top:6px; font-size:12px; color:var(--accent); font-weight:600; line-height:1.35}
 .progstrip{display:flex; gap:3px; margin-top:9px}
 .wkseg{flex:1; height:9px; border-radius:5px; background:var(--card2); border:1px solid var(--line); padding:0}
@@ -237,13 +236,11 @@ body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-in
 .planslot .slotnotes .guide,.planslot .slotnotes .styletip{margin-top:0}
 .planslot .slotnotes .styletip{margin-top:3px}
 .chipsel.exbig>span small{display:block; margin-top:2px; font-size:12.5px; font-weight:600; color:var(--accent)}
-.wavetiles{list-style:none; padding:0; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px}
+.wavetiles{list-style:none; padding:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px}
 .wavetiles li{display:flex; flex-direction:column; align-items:center; gap:2px; padding:7px 2px; border-radius:10px; background:var(--card); border:1px solid var(--line); border-top:4px solid var(--accent-fill); text-align:center; line-height:1.2}
 .wavetiles li.w1{border-top-color:color-mix(in srgb,var(--accent-fill) 40%,var(--line))} .wavetiles li.w2{border-top-color:var(--accent-fill)} .wavetiles li.w3{border-top-color:var(--accent)}
-.wavetiles li.dl{background:transparent; border-style:dashed; border-top-width:1px}
 .wavetiles .wh{font-size:10px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--muted)}
 .wavetiles b{font-size:19px; font-weight:800; color:var(--ink); white-space:nowrap}
-.wavetiles li.dl b{color:var(--muted)}
 .wavetiles .wf{font-size:11.5px; font-weight:600; color:var(--muted)}
 .planslot .toprow{grid-column:1/-1; display:grid; grid-template-columns:70px minmax(0,1fr) 92px; gap:6px}
 .chipsel.pick{height:40px; padding:0 7px; justify-content:space-between; font-size:14px; font-weight:600}
@@ -267,7 +264,6 @@ body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-in
 .fld select.t-PRIM{color:var(--prim); font-weight:700}
 .fld select.t-HT{color:var(--ht); font-weight:700}
 .fld select.t-SUPP{color:var(--supp); font-weight:700}
-.copybtns{display:flex; gap:8px; margin-top:8px}
 .btn{background:var(--card2); border:1px solid var(--line); border-radius:9px; padding:8px 13px; font-size:14px; font-weight:600}
 .btn.primary{background:var(--accent-fill); border-color:var(--accent-fill); color:#090D0E}
 .btn.danger{color:var(--prim); border-color:var(--prim)}
@@ -733,7 +729,7 @@ const PRESETS = [
 "group": "lifto",
 "name": "Building the Monolith – Wave",
 "weeks": 6,
-"note": "Your 3-day Liftosaur Monolith without the lighter build-up sets. Main lifts use wave loading instead of percentages. Chin-ups (as underhand pulldowns, 100) and dips (150) are total-rep targets: take as many sets as you need. The volume day keeps 1 × 20 squats, 10 × 5 close-grip presses and 5 × 5 pull-ups at fixed reps. Deload only when needed.",
+"note": "Your 3-day Liftosaur Monolith without the lighter build-up sets. Main lifts use wave loading instead of percentages. Chin-ups (as underhand pulldowns, 100) and dips (150) are total-rep targets: take as many sets as you need. The volume day keeps 1 × 20 squats, 10 × 5 close-grip presses and 5 × 5 pull-ups at fixed reps.",
 "days": [
 [
 "Squat and close-grip press",
@@ -771,7 +767,7 @@ const PRESETS = [
 "group": "plans",
 "name": "Helms Intermediate Bodybuilding",
 "weeks": 12,
-"note": "Eric Helms’ 5-day intermediate hypertrophy split, based on week 1 of the Boostcamp version. Compounds use wave loading, which starts at the top of each range; isolations use double progression. Effort follows the app’s rule (RPE 9 on compounds, 10 on isolations), not Boostcamp’s RPE 8. Cable curl and the leverage chest press stand in for the dumbbell curl and dumbbell bench. Deload only when needed.",
+"note": "Eric Helms’ 5-day intermediate hypertrophy split, based on week 1 of the Boostcamp version. Compounds use wave loading, which starts at the top of each range; isolations use double progression. Effort follows the app’s rule (RPE 9 on compounds, 10 on isolations), not Boostcamp’s RPE 8. Cable curl and the leverage chest press stand in for the dumbbell curl and dumbbell bench.",
 "days": [
 [
 "Lower 1",
@@ -2429,6 +2425,7 @@ function migrate(){
   }
   normPlan(state.plan); for(const pg of state.programmes) normPlan(pg.plan);
   renameExercises();
+  fillMonths(state.plan); for(const pg of state.programmes) fillMonths(pg.plan);
   // logs used to store one weight per exercise plus a rep count per set; they now hold weight, reps and RPE per set
   for(const k in state.logs){
     const parts=k.split("-"); if(parts.length!==3) continue;
@@ -2599,16 +2596,13 @@ function pctW(p,abs,pct){
   const b=(p.bump>0&&p.every>0)?Math.floor((abs-1)/p.every)*p.bump:0;
   return Math.round((o+b)*pct/100/2.5)*2.5;
 }
-/* wave loading: three-week waves that step the reps down from the top of the range (1 a week, 2 for 8-12).
-   Waves run on from one week to the next; a deload week, taken only when needed, restarts the wave after it. */
+/* wave loading: three-week waves that step the reps down from the top of the range. Waves run on from one week to the next. */
 const isWave=p=>p.model===WAVE&&!(p.pw&&p.pw.length);
 /* week 1 is the top of the range, week 3 the bottom and week 2 halfway */
 function waveReps(range,pos){ const [lo,hi]=repRange(range), n=Math.min(pos,3); if(hi-lo<2) return String(Math.max(1,hi-(n-1))); return String(n===1?hi:(n===3?lo:Math.round((lo+hi)/2))); }
-function isDeload(abs){ return !!(state.block&&state.block.deloads&&state.block.deloads[abs]); }
 function wavePos(abs,live){
   let pos=0, wave=1, started=false;
   for(let a=1;a<=abs;a++){
-    if(live&&isDeload(a)){ pos=0; continue; }
     if(pos===0||pos===3){ if(started) wave++; pos=1; started=true; } else pos++;
   }
   return {pos,wave};
@@ -2638,19 +2632,11 @@ function repsBar(rx,rl){
   const ok=((rl&&rl.sets)||[]).filter(okSet), tot=ok.reduce((a,x)=>a+x.r,0), left=rx.total-tot, n=ok.length+" set"+(ok.length===1?"":"s");
   return `<div class="repsbar${left>0?"":" done"}" role="status"><div><b class="num">${tot} / ${rx.total}</b> reps <span>${left>0?left+" to go · "+n:"Target reached in "+n}</span></div><i><u style="width:${Math.min(100,tot/rx.total*100)}%"></u></i></div>`;
 }
-/* a deload cuts the sets by a third and uses the lowest reps; effort is not a target that week */
-function deloadRx(p){
-  if(isReps(p)) return repsRx(Math.max(5,Math.round(totalGoal(p)*2/15)*5),Math.max(1,Math.round(fullSets(p)*2/3)),null,restFor(p),{showRpe:false,deload:true});
-  const full=fullSets(p), n=Math.max(1,Math.round(full*2/3));
-  const sr=setReps(p,full).slice(0,n).map(r=>isWave(p)?waveReps(r,3):String(repRange(r)[0]));
-  return pack(sr,null,restFor(p),{showRpe:false,deload:true});
-}
 function rxFor(sess,m,w,slot,plan){
   const p=(plan||state.plan)[sess][m][slot];
   const prow=pwRow(p,absWeek(m,w));
   if(prow){ const sr=prow.map(x=>x.r), u=[...new Set(sr)]; return {sets:prow.length, sr, reps:u.join(" / "), rpe:null, rest:"3-5", showRpe:false, pct:prow.map(x=>x.p)}; }
   const live=!plan||plan===state.plan, abs=absWeek(m,w);
-  if(live&&isDeload(abs)) return deloadRx(p);
   const ex=live?exAt(sess,m,w,slot):p.ex, rpe=rpeFor(ex,p.tier,ex===p.ex?p.grp:"");
   if(isReps(p)) return repsRx(totalGoal(p),fullSets(p),rpe,restFor(p));
   if(isWave(p)){
@@ -2765,12 +2751,12 @@ function liveOn(p){ return !(p.pw&&p.pw.length)&&LIVE_MODELS.includes(p.model||D
 /* advice for the set after set j, from set j as logged in this session */
 function liveNext(m,w,s,slot,j){
   const p=slotPlan(s,m,slot), rl=rowLog(m,w,s,slot,false), x=rl&&rl.sets&&rl.sets[j];
-  if(!liveOn(p)||isDeload(absWeek(m,w))||!okSet(x)||isNaN(parseFloat(x.w))) return null;
+  if(!liveOn(p)||!okSet(x)||isNaN(parseFloat(x.w))) return null;
   const rx=rxFor(s,m,w,slot), v=verdict(x,rangeAt(rx,j),targetRpe(rx),true), W=parseFloat(x.w);
   return {d:v.d,why:v.why,v:fmtKg(Math.max(0,W+v.d*stepW(p)))};
 }
 function liveNote(m,w,s,slot,n){
-  const p=slotPlan(s,m,slot), rl=rowLog(m,w,s,slot,false); if(!rl||!rl.sets||!liveOn(p)||isDeload(absWeek(m,w))) return "";
+  const p=slotPlan(s,m,slot), rl=rowLog(m,w,s,slot,false); if(!rl||!rl.sets||!liveOn(p)) return "";
   let j=-1; for(let k=0;k<n;k++) if(okSet(rl.sets[k])) j=k; if(j<0) return "";
   const a=liveNext(m,w,s,slot,j); if(!a) return "";
   let txt, cls=a.d>0?"up":(a.d<0?"dn":"");
@@ -2786,18 +2772,11 @@ function liveNote(m,w,s,slot,n){
   }
   return `<div class="livenote ${cls}">${txt}</div>`;
 }
-/* earlier non-deload sessions for this slot and exercise, newest first */
+/* earlier sessions for this slot and exercise, newest first */
 function workSessions(m,w,s,slot){
-  return prevSessions(m,w,s,slot,exAt(s,m,w,slot),12).filter(h=>!isDeload(absWeek(h.m,h.w)));
+  return prevSessions(m,w,s,slot,exAt(s,m,w,slot),12);
 }
 const topWeight=h=>Math.max(...h.oks.map(x=>parseFloat(x.w)||0));
-/* deload: the lightest weight of the last three sessions */
-function deloadProgress(m,w,s,slot){
-  const rx=rxFor(s,m,w,slot), scheme=rxText(rx), last=workSessions(m,w,s,slot).slice(0,3).reverse();
-  if(!last.length) return {ref:null,up:false,delta:()=>0,msg:"Deload: "+scheme+" with an easy weight"};
-  const light=last.reduce((a,h)=>topWeight(h)<topWeight(a)?h:a);
-  return {ref:light,up:true,delta:()=>0,msg:"Deload: "+scheme+" at your lightest weight from the last "+(last.length>1?last.length+" sessions":"session")};
-}
 /* wave loading: which earlier session today's loads are built on (ref), and how many kg to add to it */
 function waveProgress(m,w,s,slot,p,inc){
   const rx=rxFor(s,m,w,slot), cur=wavePos(absWeek(m,w),true);
@@ -2824,7 +2803,6 @@ function waveProgress(m,w,s,slot,p,inc){
 function progressFor(m,w,s,slot){
   const p=slotPlan(s,m,slot), inc=parseFloat(p.prog)||0, model=p.model||DOUBLE;
   if(pwRow(p,absWeek(m,w))) return {ref:null,delta:()=>0,up:false,msg:""};
-  if(isDeload(absWeek(m,w))) return deloadProgress(m,w,s,slot);
   if(isWave(p)&&canWave(exAt(s,m,w,slot))) return waveProgress(m,w,s,slot,p,inc);
   const ls=workSessions(m,w,s,slot)[0];
   if(!ls) return {ref:null,delta:()=>0,up:false,msg:""};
@@ -3302,7 +3280,7 @@ function trainHTML(){
   const body = cards
     ? `${sum}<div class="exgrid">${cards}</div>
       <div class="datefoot"><span>Trained</span><input type="date" data-date value="${esc(L&&L.date||"")}"></div>`
-    : `<div class="card emptycard">Nothing planned yet for <b>Session ${s}</b> in Month ${m}.<br>Pick its exercises once under Plan, Sessions and they'll appear here every week.<br><button class="btn primary" data-goplan="${s}">Open Plan</button></div>`;
+    : `<div class="card emptycard">Nothing planned yet for <b>Session ${s}</b>.<br>Pick its exercises once under Plan, Sessions and they'll appear here every week.<br><button class="btn primary" data-goplan="${s}">Open Plan</button></div>`;
   const _b=state.block, _base=progById(_b.progId), _pn=_b.name||"My block";
   const progline=`<div class="progline"><span class="k disp">Programme</span><b>${esc(_pn)}</b>${_base&&_base.name!==_pn?`<span class="from">from ${esc(_base.name)}</span>`:""}</div>`;
   return `
@@ -3311,7 +3289,7 @@ function trainHTML(){
     <div class="segrow"><span class="seglbl disp">Month</span><div class="seg" data-pick="m">${Array.from({length:MONTHS()},(_,i)=>i+1).map(x=>`<button aria-pressed="${x===m}" data-v="${x}">${x}</button>`).join("")}</div></div>
     <div class="segrow"><span class="seglbl disp">Week</span><div class="seg" data-pick="w">${Array.from({length:wksIn(m)||1},(_,i)=>i+1).map(x=>`<button aria-pressed="${x===w}" data-v="${x}">${x}</button>`).join("")}</div></div>
     <div class="segrow"><span class="seglbl disp">Session</span><div class="seg" data-pick="s">${trainSessions().map(x=>{const c=sessionStatus(m,w,x); return `<button aria-pressed="${x===s}" data-v="${x}">${x}${c.pct>=1&&c.total>0?'<span class="dot"></span>':''}</button>`}).join("")}</div></div>
-    <div class="weektag"><span>${isDeload(absWeek(m,w))?'<b class="disp">Deload week</b> · fewer sets, lighter':"RPE 9 · isolations 10"}</span><button class="btn dlbtn" data-deload="${absWeek(m,w)}" aria-pressed="${isDeload(absWeek(m,w))}">${isDeload(absWeek(m,w))?"Undo deload":"Deload this week"}</button></div>
+    <div class="weektag"><span>RPE 9 · isolations 10</span></div>
     <div class="progstrip" role="group" aria-label="Block progress — tap a segment to jump to that week">${strip}</div>
     <div class="progmeta"><span>Week <b class="num">${wkNum}</b> of ${BW()} · Month ${m}</span><span class="num">${doneS}/${totS||0} sessions done</span></div>
   </div>
@@ -3562,15 +3540,15 @@ function muscleBars(planned,done,showDone){
 /* percentage plan: one row per week of the chosen month; identical consecutive sets share a box */
 function pwTableHTML(sess,m,slot,k){
   const p=slotPlan(sess,m,slot), orm=ormOf(p), pos=state.pos;
-  const weeks=Array.from({length:wksIn(m)||1},(_,i)=>{
-    const w=i+1, row=pwRow(p,absWeek(m,w)), groups=[];
+  const weeks=Array.from({length:BW()},(_,i)=>{
+    const wm=Math.floor(i/4)+1, w=i%4+1, row=pwRow(p,absWeek(wm,w)), groups=[];
     (row||[]).forEach(x=>{ const g=groups[groups.length-1]; if(g&&g.r===x.r&&g.p===x.p) g.n++; else groups.push({r:x.r,p:x.p,n:1}); });
-    return {w,groups,rx:row?null:rxFor(sess,m,w,slot)};
+    return {w,m:wm,abs:i+1,groups,rx:row?null:rxFor(sess,wm,w,slot)};
   });
   const cols=Math.min(4,Math.max(1,...weeks.map(x=>x.groups.length)));
-  const box=(g,w)=>{ const kg=pctW(p,absWeek(m,w),g.p);
+  const box=(g,abs)=>{ const kg=pctW(p,abs,g.p);
     return `<span class="pwset${/\+/.test(g.r)?" amrap":""}"><b class="num">${kg==null?fmtKg(g.p)+"%":fmtKg(kg)+" kg"}</b><span class="num">${g.n>1?g.n+" × "+esc(g.r):esc(g.r)+(g.r==="1"?" rep":" reps")}</span>${kg==null?"":`<small class="num">${fmtKg(g.p)}%</small>`}</span>`; };
-  const rows=weeks.map(x=>`<div class="pwweek${pos.m===m&&pos.w===x.w?" now":""}"><span class="pwlbl">Week ${x.w}</span><div class="pwsets" style="--n:${cols}">${x.groups.length?x.groups.map(g=>box(g,x.w)).join(""):`<span class="pwset"><span class="num">${x.rx.sets} × ${esc(x.rx.reps)}</span></span>`}</div></div>`).join("");
+  const rows=weeks.map(x=>`<div class="pwweek${pos.m===x.m&&pos.w===x.w?" now":""}"><span class="pwlbl">Week ${x.abs}</span><div class="pwsets" style="--n:${cols}">${x.groups.length?x.groups.map(g=>box(g,x.abs)).join(""):`<span class="pwset"><span class="num">${x.rx.sets} × ${esc(x.rx.reps)}</span></span>`}</div></div>`).join("");
   const plus=weeks.some(x=>x.groups.some(g=>/\+/.test(g.r)));
   return `<div class="pwinfo">
     <label class="pworm"><span>1RM</span><input class="num" inputmode="decimal" data-porm="${k}" value="${orm==null?"":fmtKg(orm)}" placeholder="add" aria-label="1RM for ${esc(p.ex)}"><span>kg</span>${p.bump>0?`<em>+${fmtKg(p.bump)} kg every ${p.every} weeks</em>`:""}</label>
@@ -3598,22 +3576,37 @@ function rangeSel(p,k){
 function waveTip(s,m,slot){
   const p=state.plan[s][m][slot], inc=parseFloat(p.prog)||0;
   const tile=(head,rx,foot,cls)=>`<li class="${cls}"><span class="wh">${head}</span><b>${esc(String(rx.sets))} × ${esc(String(rx.reps))}</b><span class="wf">${foot}</span></li>`;
-  return `<ol class="wavetiles">${[1,2,3].map(n=>tile("Week "+n,waveRx(p,n,9),n===1?"Start":(inc?"+"+fmtKg(inc*(n-1))+" kg":"Same kg"),"w"+n)).join("")}${tile("Deload",deloadRx(p),"If needed","dl")}</ol>${inc?"":'<div class="styletip">Choose a weight jump.</div>'}`;
+  return `<ol class="wavetiles">${[1,2,3].map(n=>tile("Week "+n,waveRx(p,n,9),n===1?"Start":(inc?"+"+fmtKg(inc*(n-1))+" kg":"Same kg"),"w"+n)).join("")}</ol>${inc?"":'<div class="styletip">Choose a weight jump.</div>'}`;
 }
 /* the editor only lists slots in use; slot ids never shift, because logged sets are stored against them */
 const slotShown=p=>!!(p.ex||p.grp||p.added);
-const loggedSets=(s,m,id)=>[1,2,3,4].reduce((n,w)=>{ const r=rowLog(m,w,s,id,false); return n+((r&&r.sets)||[]).filter(okSet).length; },0);
+const loggedSets=(s,m,id)=>[1,2,3].reduce((t,mo)=>t+[1,2,3,4].reduce((n,w)=>{ const r=rowLog(mo,w,s,id,false); return n+((r&&r.sets)||[]).filter(okSet).length; },0),0);
 function nextSlot(s,m){
   const free=SLOTS.filter(sl=>!slotShown(slotPlan(s,m,sl.id))), last=Math.max(-1,...SLOTS.map((sl,i)=>slotShown(slotPlan(s,m,sl.id))?i:-1));
   const unused=free.filter(sl=>!loggedSets(s,m,sl.id));
   return unused.find(sl=>SLOTS.indexOf(sl)>last)||unused[0]||free[0];
 }
+/* A block runs one plan all the way through. It is still stored per month (logs are keyed that way), so an edit is copied to every month.
+   Anything already logged keeps the exercise name it was done with. */
+function keepNames(s,o,id,was,now){
+  if(!was||was===now) return;
+  for(let w=1;w<=4;w++){ const r=rowLog(o,w,s,id,false); if(r&&!r.ex&&(r.sets||[]).some(okSet)) r.ex=was; }
+}
+function spread(s,m,id,was){
+  const p=state.plan[s][m][id];
+  keepNames(s,+m,id,was,p.ex);
+  for(const o of [1,2,3]){ if(o===+m) continue; keepNames(s,o,id,state.plan[s][o][id].ex,p.ex); state.plan[s][o][id]=clone(p); }
+}
+/* a month that was never filled in (nothing copied across) takes Month 1's exercise */
+function fillMonths(plan){ for(const s in plan||{}) for(const id in (plan[s][1]||{})) for(const o of [2,3]){ const a=plan[s][1][id], b=plan[s][o]&&plan[s][o][id]; if(a&&a.ex&&b&&!b.ex&&!b.added) plan[s][o][id]=clone(a); } }
 function removeSlot(s,m,id){
   const p=slotPlan(s,m,id);
   for(let w=1;w<=4;w++){ const r=rowLog(m,w,s,id,false); if(!r) continue;
     if((r.sets||[]).some(okSet)){ if(!r.ex&&p.ex) r.ex=p.ex; } else delete r.ex; /* logged weeks keep the old name */
   }
+  const was=p.ex;
   state.plan[s][m][id]=defaultSlot(SLOTS.find(sl=>sl.id===id).tier);
+  spread(s,m,id,was);
   keepDay(s); entry=null; renderDock(); save(); rerender(); toast("Exercise removed");
 }
 function planHTML(){
@@ -3625,7 +3618,7 @@ function planHTML(){
   let out=planNav();
   const days=editDays();
   for(const s of days){
-    const open=state.planOpen===s, mm=Math.min(state.planMonth[s]||1,MONTHS());
+    const open=state.planOpen===s, mm=Math.min(Math.max(1,state.pos.m||1),MONTHS());   // shows the month you are training
     let body="";
     if(open){
       let rows="";
@@ -3662,11 +3655,9 @@ function planHTML(){
         </div>`;
       });
       body=`<div class="body">
-        <div class="mtabs">${Array.from({length:MONTHS()},(_,i)=>i+1).map(x=>`<button data-pmonth="${s}|${x}" aria-pressed="${x===mm}">Month ${x}</button>`).join("")}</div>
         ${rows||`<div class="hint">No exercises yet.</div>`}
         ${shown.length<SLOTS.length?`<button class="btn addslot" data-slotadd="${s}|${mm}">＋ Add ${shown.length?"another ":""}exercise</button>`:`<div class="hint">${SLOTS.length} exercises is the most for one session.</div>`}
         ${!sessPlanned(s)&&days.length>1?`<button class="btn danger addslot" data-dayrm="${s}">Remove Session ${s}</button>`:""}
-        ${mm===1&&MONTHS()>1?`<div class="copybtns"><button class="btn" data-copy="${s}">Copy Month 1 → ${MONTHS()>2?"Months 2 & 3":"Month 2"}</button></div>`:""}
       </div>`;
     }
     const filled=SLOTS.filter(sl=>slotPlan(s,1,sl.id).ex).length, toPick=SLOTS.filter(sl=>{ const q=slotPlan(s,1,sl.id); return !q.ex&&MUSCLES.includes(q.grp); }).length;
@@ -3918,8 +3909,6 @@ function methodsHTML(){
   <div class="card ref"><p>Compound lifts: <b style="display:inline">RPE 9</b> (1 rep left).</p><p>Isolations: <b style="display:inline">RPE 10</b> (none left).</p></div>
   <div class="sect disp">Rep guide for muscle growth</div>
   <div class="card"><table class="datat"><tr><th>Exercise type</th><th>Guide</th><th>Starts at</th></tr>${guideRows}</table></div>
-  <div class="sect disp">Deload</div>
-  <div class="card ref"><p>Only when you need one. Use “Deload this week” on the Train page: sets drop by a third, reps go to the bottom of the range and the weight to your lightest of the last three sessions. A new wave starts the week after. Percentage-based lifts keep their own table.</p></div>
   <div class="sect disp">Guardrails</div>
   <div class="card"><ul class="guard">${GUARDRAILS.map(g=>`<li>${esc(g)}</li>`).join("")}</ul></div>`;
 }
@@ -4090,32 +4079,32 @@ function wireExtra(v){
       if(canWave(p.ex,p.grp)&&!fits(cur)) setSlotRange(p,fits(pref)?pref:"6-8");
       if(!p.prog||+p.prog===2) p.prog=2.5;
     }
-    save(); rerender();
+    spread(s,mth,slot,p.ex); save(); rerender();
     if(old!==x.style&&x.style!=="Straight sets"&&x.style!==REPS_STYLE) toast("Reps set to suit "+x.id+" — edit any box");
   }));
   v.querySelectorAll("[data-rlo],[data-rhi]").forEach(sel=>sel.addEventListener("change",()=>{
     const isLo=sel.hasAttribute("data-rlo"), k=isLo?sel.dataset.rlo:sel.dataset.rhi, [s,mth,slot]=k.split("|"), p=state.plan[s][mth][slot], box=sel.closest(".rrange"), n=+sel.value;
     let lo=parseInt(box.querySelector("[data-rlo]").value)||n, hi=parseInt(box.querySelector("[data-rhi]").value)||n;
     if(lo>hi){ if(isLo) hi=lo; else lo=hi; }
-    setSlotRange(p,fmtR(lo,hi)); save(); rerender();
+    setSlotRange(p,fmtR(lo,hi)); spread(s,mth,slot,p.ex); save(); rerender();
   }));
   v.querySelectorAll("[data-slotadd]").forEach(b=>b.addEventListener("click",()=>{
     const [s,mth]=b.dataset.slotadd.split("|"), sl=nextSlot(s,+mth); if(!sl) return;
-    state.plan[s][mth][sl.id]=Object.assign(defaultSlot(sl.tier),{added:true}); save(); rerender();
+    state.plan[s][mth][sl.id]=Object.assign(defaultSlot(sl.tier),{added:true}); spread(s,mth,sl.id,""); save(); rerender();
     const el=document.querySelector(`[data-slotrm="${s}|${mth}|${sl.id}"]`); if(el) el.closest(".planslot").scrollIntoView({block:"center"});
   }));
   v.querySelectorAll("[data-slotrm]").forEach(b=>b.addEventListener("click",()=>{
     const [s,mth,id]=b.dataset.slotrm.split("|"), m=+mth, p=slotPlan(s,m,id), n=loggedSets(s,m,id);
     if(!p.ex) return removeSlot(s,m,id);
-    confirmDlg(`Remove “${p.ex}” from Session ${s}${MONTHS()>1?", Month "+m:""}?`+(n?` It has ${n} logged set${n===1?"":"s"} this month. They stay saved, but drop out of this block’s set totals.`:""),"Remove",()=>removeSlot(s,m,id));
+    confirmDlg(`Remove “${p.ex}” from Session ${s}?`+(n?` It has ${n} logged set${n===1?"":"s"}. They stay saved, but drop out of this block’s set totals.`:""),"Remove",()=>removeSlot(s,m,id));
   }));
-  v.querySelectorAll("[data-ptotal]").forEach(sel=>sel.addEventListener("change",()=>{ const [s,mth,slot]=sel.dataset.ptotal.split("|"); state.plan[s][mth][slot].total=+sel.value; save(); rerender(); }));
+  v.querySelectorAll("[data-ptotal]").forEach(sel=>sel.addEventListener("change",()=>{ const [s,mth,slot]=sel.dataset.ptotal.split("|"); state.plan[s][mth][slot].total=+sel.value; spread(s,mth,slot,state.plan[s][mth][slot].ex); save(); rerender(); }));
   v.querySelectorAll("[data-wlo],[data-whi]").forEach(sel=>sel.addEventListener("change",()=>{
     const isLo=sel.hasAttribute("data-wlo"), k=isLo?sel.dataset.wlo:sel.dataset.whi, [s,mth,slot]=k.split("|"), p=state.plan[s][mth][slot];
     const box=sel.closest(".rrange"), n=+sel.value;
     let lo=parseInt(box.querySelector("[data-wlo]").value), hi=parseInt(box.querySelector("[data-whi]").value);
     if(isLo){ lo=n; if(!(hi>=n+2)) hi=n+2; } else { hi=n; if(!(lo<=n-2)) lo=n-2; }
-    setSlotRange(p,fmtR(lo,hi)); save(); rerender();
+    setSlotRange(p,fmtR(lo,hi)); spread(s,mth,slot,p.ex); save(); rerender();
   }));
   v.querySelectorAll("[data-ledit]").forEach(b=>b.addEventListener("click",()=>{ const [k,i]=b.dataset.ledit.split("|"); exEditDlg(state.library[k][+i],k); }));
   v.querySelectorAll("[data-vsel]").forEach(seg=>seg.addEventListener("click",e=>{ const b=e.target.closest("button[data-v]"); if(!b) return; state.volSel[seg.dataset.vsel]=+b.dataset.v; save(); render(); }));
@@ -4169,11 +4158,6 @@ function wireExtra(v){
 function wire(){
   const v=$("#view");
   wireExtra(v);
-  v.querySelectorAll("[data-deload]").forEach(b=>b.addEventListener("click",()=>{
-    const a=+b.dataset.deload, d=state.block.deloads||(state.block.deloads={}), on=!d[a];
-    if(on) d[a]=true; else delete d[a];
-    entry=null; renderDock(); save(); rerender(); toast(on?"Deload week set. A new wave starts next week.":"Deload removed");
-  }));
   v.querySelectorAll("[data-libsub]").forEach(b=>b.addEventListener("click",()=>{ state.libSub=b.dataset.libsub; save(); render(); }));
   v.querySelectorAll("[data-back]").forEach(b=>b.addEventListener("click",()=>{ state.tab="prog"; save(); render(); window.scrollTo(0,0); }));
   // segmented pickers
@@ -4224,10 +4208,10 @@ function wire(){
   if(state.tab==="plan"){
     v.querySelectorAll("[data-pwoff]").forEach(b=>b.addEventListener("click",()=>{
       const [ss,mm,sid]=b.dataset.pwoff.split("|"), q=state.plan[ss][+mm][sid];
-      confirmDlg(`Replace the percentage table for “${q.ex||"this exercise"}” in Month ${mm} with manual sets and reps?`,"Use manual sets",()=>{
+      confirmDlg(`Replace the percentage table for “${q.ex||"this exercise"}” with manual sets and reps?`,"Use manual sets",()=>{
         const row=q.pw&&q.pw[0]; delete q.pw; delete q.pwCycle; delete q.bump; delete q.every;
         if(row){ q.sets=row.length; q.sr=row.map(x=>x.r.replace("+","")); q.reps=q.sr[0]; }
-        save(); rerender();
+        spread(ss,mm,sid,q.ex); save(); rerender();
       });
     }));
     v.querySelectorAll("[data-porm]").forEach(inp=>inp.addEventListener("change",()=>{
@@ -4239,25 +4223,19 @@ function wire(){
     }));
     v.querySelectorAll("[data-pview]").forEach(b=>b.addEventListener("click",()=>{ state.planView=b.dataset.pview; save(); render(); window.scrollTo(0,0); }));
     v.querySelectorAll("[data-acc]").forEach(b=>b.addEventListener("click",()=>{ state.planOpen=state.planOpen===b.dataset.acc?"":b.dataset.acc; save(); render(); }));
-    v.querySelectorAll("[data-pmonth]").forEach(b=>b.addEventListener("click",()=>{ const [s,mth]=b.dataset.pmonth.split("|"); state.planMonth[s]=+mth; save(); render(); }));
     v.querySelectorAll("[data-pick]").forEach(sel=>sel.addEventListener("change",()=>{
-      const [s,mth,slot]=sel.dataset.pick.split("|"), p=state.plan[s][mth][slot], g=sel.value;
+      const [s,mth,slot]=sel.dataset.pick.split("|"), p=state.plan[s][mth][slot], g=sel.value, was=p.ex;
       if(p.ex && g && groupOf(p.ex,p.grp)!==g) p.ex="";
       if(!p.ex){ p.pick=g; p.grp=MUSCLES.includes(g)?g:(PATTERN_MUSCLE[g]||""); }
-      p.added=true; save(); render();
+      p.added=true; spread(s,mth,slot,was); save(); render();
     }));
-    v.querySelectorAll("[data-ex]").forEach(sel=>sel.addEventListener("change",()=>{ const [s,mth,slot]=sel.dataset.ex.split("|"); const p=state.plan[s][mth][slot];
+    v.querySelectorAll("[data-ex]").forEach(sel=>sel.addEventListener("change",()=>{ const [s,mth,slot]=sel.dataset.ex.split("|"); const p=state.plan[s][mth][slot], was=p.ex;
       if(!sel.value&&p.ex) p.pick=groupOf(p.ex,p.grp);
-      p.ex=sel.value; p.added=true; if(p.ex){ p.grp=findGroup(p.ex)||p.grp; delete p.pick; } applyExercise(p); save(); render(); }));
+      p.ex=sel.value; p.added=true; if(p.ex){ p.grp=findGroup(p.ex)||p.grp; delete p.pick; } applyExercise(p); spread(s,mth,slot,was); save(); render(); }));
 
-    v.querySelectorAll("[data-prog]").forEach(sel=>sel.addEventListener("change",()=>{ const [s,mth,slot]=sel.dataset.prog.split("|"); state.plan[s][mth][slot].prog=parseFloat(sel.value)||0; save(); }));
-    v.querySelectorAll("[data-ssets]").forEach(sel=>sel.addEventListener("change",()=>{ const [s,mth,slot]=sel.dataset.ssets.split("|"); const p=state.plan[s][mth][slot]; const n0=parseInt(p.sets)||3, base=p.base||setReps(p,n0)[anchorIdx(p.style||"Straight sets",n0)]; delete p.setsBase; p.sets=sel.value===""?"":parseInt(sel.value); const n=parseInt(p.sets)||3; p.sr=(p.style&&p.style!=="Straight sets")?styleReps(p.style,base,n):setReps(p,n); p.reps=p.sr[0]; save(); render(); }));
-    v.querySelectorAll("[data-srep]").forEach(inp=>inp.addEventListener("change",()=>{ const [s,mth,slot,i]=inp.dataset.srep.split("|"); const p=state.plan[s][mth][slot]; const n=parseInt(p.sets)||3; p.sr=setReps(p,n); const val=inp.value.trim().replace(/\s+/g,""); if(/\d/.test(val)){ p.sr[+i]=val; if(+i===anchorIdx(p.style||"Straight sets",n)) p.base=val; } else inp.value=p.sr[+i]; p.reps=p.sr[0]; p.tier=tierFromReps(p.base||p.reps); save(); }));
-    v.querySelectorAll("[data-copy]").forEach(b=>b.addEventListener("click",()=>{
-      const s=b.dataset.copy;
-      for(const mth of [2,3]) state.plan[s][mth]=JSON.parse(JSON.stringify(state.plan[s][1]));
-      save(); toast("Copied Session "+s+" plan to Months 2 & 3"); render();
-    }));
+    v.querySelectorAll("[data-prog]").forEach(sel=>sel.addEventListener("change",()=>{ const [s,mth,slot]=sel.dataset.prog.split("|"); state.plan[s][mth][slot].prog=parseFloat(sel.value)||0; spread(s,mth,slot,state.plan[s][mth][slot].ex); save(); }));
+    v.querySelectorAll("[data-ssets]").forEach(sel=>sel.addEventListener("change",()=>{ const [s,mth,slot]=sel.dataset.ssets.split("|"); const p=state.plan[s][mth][slot]; const n0=parseInt(p.sets)||3, base=p.base||setReps(p,n0)[anchorIdx(p.style||"Straight sets",n0)]; delete p.setsBase; p.sets=sel.value===""?"":parseInt(sel.value); const n=parseInt(p.sets)||3; p.sr=(p.style&&p.style!=="Straight sets")?styleReps(p.style,base,n):setReps(p,n); p.reps=p.sr[0]; spread(s,mth,slot,p.ex); save(); render(); }));
+    v.querySelectorAll("[data-srep]").forEach(inp=>inp.addEventListener("change",()=>{ const [s,mth,slot,i]=inp.dataset.srep.split("|"); const p=state.plan[s][mth][slot]; const n=parseInt(p.sets)||3; p.sr=setReps(p,n); const val=inp.value.trim().replace(/\s+/g,""); if(/\d/.test(val)){ p.sr[+i]=val; if(+i===anchorIdx(p.style||"Straight sets",n)) p.base=val; } else inp.value=p.sr[+i]; p.reps=p.sr[0]; p.tier=tierFromReps(p.base||p.reps); spread(s,mth,slot,p.ex); save(); }));
     const cl=$("#c-load"), cr=$("#c-reps"), co=$("#c-out");
     const calc=()=>{ const l=parseFloat(cl.value), r=parseFloat(cr.value);
       co.textContent = l&&r ? Math.round(l*(1+r/30))+" kg" : "–"; };
