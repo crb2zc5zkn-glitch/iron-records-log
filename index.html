@@ -558,6 +558,15 @@ dialog::backdrop{background:rgba(10,10,14,.5)}
 .fs-photorow{display:flex; align-items:center; gap:12px} .fs-photorow img{width:72px; height:72px; object-fit:contain; border-radius:10px; background:var(--card2)} .fs-photorow label.btn{display:inline-block; color:var(--ink); font-size:14px; padding:10px 14px}
 .fd-thumb{flex:none; width:42px; height:42px; object-fit:contain; border-radius:8px; background:#fff}
 #dlg{max-height:92vh; overflow:auto}
+/* quick workouts */
+.qbar{display:flex; gap:8px; margin:2px 0 10px} .qbar .btn{flex:1; min-height:42px} .qbar .btn[data-qnew]+.btn,.qbar .btn+.btn{flex:0 0 76px}
+.qhead{display:flex; align-items:center; gap:12px; margin:8px 0} .qhead b{font-size:20px}
+.qdate{margin-left:auto; display:flex; flex-direction:column; gap:2px; min-width:0} .qdate .k{font-size:11px; color:var(--muted); letter-spacing:.06em} .qdate input{font-size:16px; padding:3px 6px; max-width:150px}
+.qaddex{width:100%; min-height:46px; margin-top:4px} .qfoot{display:flex; gap:8px; margin:12px 0} .qfoot .btn{min-height:46px} .qfoot .btn.primary{flex:1}
+.qplist{max-height:52vh; overflow:auto; margin-top:8px}
+.qpgrp{font-size:12px; color:var(--muted); margin:10px 0 2px}
+.qpitem{display:block; width:100%; text-align:left; padding:11px 2px; border-top:1px solid var(--line); font-size:15px}
+.qpnew{margin-top:10px; padding-top:10px; border-top:1px solid var(--line); display:flex; flex-wrap:wrap; gap:8px} .qpnew .hint{flex:1 0 100%; margin:0} .qpnew select{flex:1; min-width:0; font-size:16px}
 /* muscle figures */
 :root{--body-m:color-mix(in srgb,var(--muted) 30%,var(--card)); --body-skin:var(--card); --body-line:color-mix(in srgb,var(--muted) 55%,var(--card)); --m-main:var(--accent); --m-second:color-mix(in srgb,var(--accent) 42%,var(--body-m))}
 svg.body{display:block; width:100%; height:100%}
@@ -2570,7 +2579,7 @@ function blankPlan(){
   return plan;
 }
 let state=null, storageOK=true;
-function defaults(){ return {v:1,name:"",restSec:120,library:JSON.parse(JSON.stringify(LIB_DEFAULT)),custom:{},plan:blankPlan(),logs:{},pos:{m:1,w:1,s:"A"},tab:"train",exMeta:{},libSub:"exercises",planOpen:"A",planMonth:{},trendEx:"",programmes:[],hiddenPresets:[],food:Food.blank(),blocks:[],block:{id:uid(),name:"My block",progId:"",start:todayISO()},volSel:{m:1,w:1},pw:0,libOpen:{},sm:{cfg:0,logs:{}}}; }
+function defaults(){ return {v:1,name:"",restSec:120,library:JSON.parse(JSON.stringify(LIB_DEFAULT)),custom:{},plan:blankPlan(),logs:{},quick:[],delq:[],quickOpen:"",pos:{m:1,w:1,s:"A"},tab:"train",exMeta:{},libSub:"exercises",planOpen:"A",planMonth:{},trendEx:"",programmes:[],hiddenPresets:[],food:Food.blank(),blocks:[],block:{id:uid(),name:"My block",progId:"",start:todayISO()},volSel:{m:1,w:1},pw:0,libOpen:{},sm:{cfg:0,logs:{}}}; }
 function load(){
   try{ const raw=localStorage.getItem(KEY); state = raw? Object.assign(defaults(),JSON.parse(raw)) : defaults(); }
   catch(e){ storageOK=false; state=defaults(); }
@@ -2592,6 +2601,7 @@ function renameExercises(){
   const keyed=(o,pick)=>{ for(const k of Object.keys(o||{})){ const n=RENAME_KEY[k]; if(!n) continue; const nk=normName(n); if(nk===k) continue; o[nk]=nk in o?pick(o[nk],o[k]):o[k]; delete o[k]; } };
   const lower=(a,b)=>parseFloat(b)<parseFloat(a)?b:a;
   plan(state.plan); logs(state.logs); keyed(state.exMeta,a=>a);
+  for(const q of state.quick||[]) for(const e of q.ex||[]) e.name=renameEx(e.name);
   for(const pg of state.programmes||[]) plan(pg.plan);
   for(const b of state.blocks||[]){ plan(b.plan); logs(b.logs); }
   if(state.block){ keyed(state.block.orm,lower); keyed(state.block.sw,lower); }
@@ -2617,6 +2627,8 @@ function migrate(){
   if(!state.exMeta||typeof state.exMeta!=="object") state.exMeta={};
   if(!Array.isArray(state.blocks)) state.blocks=[];
   if(!Array.isArray(state.hiddenPresets)) state.hiddenPresets=[];
+  if(!Array.isArray(state.quick)) state.quick=[];
+  if(!Array.isArray(state.delq)) state.delq=[];
   state.food=Food.fix(state.food);
   if(!state.volSel) state.volSel={m:1,w:1};
   if(!state.libOpen) state.libOpen={};
@@ -2829,8 +2841,8 @@ function pwRow(p,abs){
 /* the weight you start an exercise on this block; kept per exercise on the block, like the 1RMs */
 function startOf(ex){ const o=state.block&&state.block.sw; const v=o&&ex?parseFloat(o[normName(ex)]):NaN; return v>0?v:null; }
 /* the most recent logged sets of an exercise, from this block or an archived one */
-function lastPerf(ex){
-  if(!ex) return null; const key=normName(ex); let best=null;
+function lastPerf(ex,opt){
+  opt=opt||{}; if(!ex) return null; const key=normName(ex); let best=null;
   const scan=(plan,logs,rank)=>{ for(const k in logs||{}){ const [m,w,s]=k.split("-"), L=logs[k];
     for(const id in L.rows||{}){ const r=L.rows[id], q=plan&&plan[s]&&plan[s][+m]&&plan[s][+m][id], name=r.ex||(q&&q.ex);
       if(!name||normName(name)!==key) continue;
@@ -2838,6 +2850,10 @@ function lastPerf(ex){
       const c={date:L.date||"",rank:rank*100+(+m-1)*4+(+w),oks};
       if(!best||(c.date&&best.date&&c.date!==best.date?c.date>best.date:c.rank>best.rank)) best=c; } } };
   (state.blocks||[]).forEach((b,i)=>scan(b.plan,b.logs,i)); scan(state.plan,state.logs,(state.blocks||[]).length+1);
+  if(!opt.noQuick) for(const q of state.quick||[]){ if(q.id===opt.skip) continue;
+    for(const e of q.ex){ if(normName(e.name)!==key) continue; const oks=e.sets.filter(okSet); if(!oks.length) continue;
+      const c={date:q.date,rank:1e9+(q.edited||0),oks,quick:true};
+      if(!best||(best.date&&c.date!==best.date?c.date>best.date:c.rank>best.rank)) best=c; } }
   if(!best) return null;
   const ws=best.oks.map(x=>parseFloat(x.w)).filter(v=>!isNaN(v));
   best.top=ws.length?Math.max(...ws):null;
@@ -3269,7 +3285,7 @@ let sync=(()=>{
 function persistSync(){ try{ const {url,key,session,deviceId,baseRev,pushedHash,lastSync}=sync; localStorage.setItem(SYNC_KEY,JSON.stringify({url,key,session,deviceId,baseRev,pushedHash,lastSync})); }catch(e){} }
 function hstr(x){ let h=5381; for(let i=0;i<x.length;i++) h=((h<<5)+h+x.charCodeAt(i))|0; return String(h); }
 function canon(o){ if(o===null||typeof o!=="object") return JSON.stringify(o); if(Array.isArray(o)) return "["+o.map(canon).join(",")+"]"; return "{"+Object.keys(o).sort().map(k=>JSON.stringify(k)+":"+canon(o[k])).join(",")+"}"; }
-function contentHash(d){ d=d||state; return hstr(canon({plan:d.plan,library:d.library,logs:d.logs,programmes:d.programmes,blocks:d.blocks,block:d.block,name:d.name,food:d.food,exMeta:d.exMeta||{}})); }
+function contentHash(d){ d=d||state; return hstr(canon({plan:d.plan,library:d.library,logs:d.logs,programmes:d.programmes,blocks:d.blocks,block:d.block,name:d.name,food:d.food,exMeta:d.exMeta||{},quick:d.quick||[],delq:d.delq||[]})); }
 const HASHES={cfg:null,logs:{},fcfg:null,fdays:{}};
 function cfgDoc(){ return {plan:state.plan,library:state.library,hiddenPresets:state.hiddenPresets,programmes:state.programmes,blocks:state.blocks,block:state.block,name:state.name,exMeta:state.exMeta}; }
 function baselineHashes(){ HASHES.cfg=hstr(JSON.stringify(cfgDoc())); HASHES.fcfg=hstr(JSON.stringify(Food.cfg())); HASHES.fdays={}; for(const k in state.food.days) HASHES.fdays[k]=hstr(JSON.stringify(state.food.days[k])); HASHES.logs={}; for(const k in state.logs) HASHES.logs[k]=hstr(JSON.stringify(state.logs[k])); }
@@ -3284,16 +3300,16 @@ function stampChanges(){
   for(const k in state.food.days){ const dh=hstr(JSON.stringify(state.food.days[k])); if(HASHES.fdays[k]!==dh){ sm.fdays[k]=now; HASHES.fdays[k]=dh; } }
 }
 baselineHashes();
-function exportDoc(){ return JSON.parse(JSON.stringify({plan:state.plan,library:state.library,hiddenPresets:state.hiddenPresets,logs:state.logs,programmes:state.programmes,blocks:state.blocks,block:state.block,name:state.name,food:state.food,exMeta:state.exMeta,sm:state.sm})); }
+function exportDoc(){ return JSON.parse(JSON.stringify({quick:state.quick,delq:state.delq,plan:state.plan,library:state.library,hiddenPresets:state.hiddenPresets,logs:state.logs,programmes:state.programmes,blocks:state.blocks,block:state.block,name:state.name,food:state.food,exMeta:state.exMeta,sm:state.sm})); }
 function applyDoc(d){
-  state.plan=d.plan; state.library=d.library; state.hiddenPresets=d.hiddenPresets||[]; state.logs=d.logs||{}; state.programmes=d.programmes||[]; state.blocks=d.blocks||[]; state.block=d.block; state.name=d.name||""; state.exMeta=d.exMeta||{}; state.food=d.food||Food.blank(); state.sm=d.sm||{cfg:0,logs:{}};
+  state.plan=d.plan; state.library=d.library; state.hiddenPresets=d.hiddenPresets||[]; state.logs=d.logs||{}; state.programmes=d.programmes||[]; state.blocks=d.blocks||[]; state.block=d.block; state.name=d.name||""; state.exMeta=d.exMeta||{}; state.food=d.food||Food.blank(); if(d.quick){ state.quick=d.quick; state.delq=d.delq||[]; } state.sm=d.sm||{cfg:0,logs:{}};
   migrate(); baselineHashes();
   clearTimeout(saveT); try{ localStorage.setItem(KEY,JSON.stringify(state)); }catch(e){}
   render();
 }
 function docEmpty(d){
   const hasPlan=SESSIONS.some(s=>[1,2,3].some(m=>SLOTS.some(sl=>d.plan&&d.plan[s]&&d.plan[s][m]&&d.plan[s][m][sl.id]&&d.plan[s][m][sl.id].ex)));
-  return !hasPlan&&!blockStats(d.plan,d.logs||{}).sets&&!(d.programmes||[]).length&&!(d.blocks||[]).length&&!Food.has(d.food);
+  return !hasPlan&&!blockStats(d.plan,d.logs||{}).sets&&!(d.programmes||[]).length&&!(d.blocks||[]).length&&!(d.quick||[]).length&&!Food.has(d.food);
 }
 function unionById(a,b,pick){ const m=new Map(); for(const x of (a||[])) m.set(x.id,x); for(const x of (b||[])){ const y=m.get(x.id); m.set(x.id,y&&pick?pick(y,x):(y||x)); } return [...m.values()]; }
 /* Merge two copies of the data. Logs: per session, newest edit wins. Plan/library/name: whichever side was edited last.
@@ -3307,6 +3323,8 @@ function mergeDocs(L,R){
   out.blocks=unionById(cp(L.blocks),cp(R.blocks));
   out.programmes=unionById(cp(L.programmes),cp(R.programmes),(x,y)=>(x.saved!==y.saved?(x.saved>y.saved?x:y):((x.edited||0)>=(y.edited||0)?x:y)));
   out.food=Food.merge(L.food,R.food,L.sm,R.sm);
+  out.delq=[...new Set([...(L.delq||[]),...(R.delq||[])])];
+  out.quick=unionById(cp(L.quick||[]),cp(R.quick||[]),(y,x)=>(x.edited||0)>(y.edited||0)?x:y).filter(q=>!out.delq.includes(q.id));
   out.library=cp(base.library); out.exMeta=cp(base.exMeta||{}); out.hiddenPresets=cp(base.hiddenPresets||[]); out.name=base.name||L.name||R.name||"";
   if(L.block.id===R.block.id){
     out.block=cp(base.block); out.plan=cp(base.plan); out.logs={};
@@ -3464,7 +3482,170 @@ function prevText(ls,i){ if(!ls) return "–"; let x=ls.sets[i]; if(!okSet(x)) x
 let entry=null;   // the set cell being edited in the keypad sheet: {slot,i,field:"r"|"w"|"rpe",buf,fresh,help}
 let rest=null;    // running rest timer: {end,total,label,zero}
 
+/* ================= QUICK WORKOUTS: training outside the programme =================
+   Kept apart from the block's logs, so they never complete a session, move the week on or change suggested weights.
+   state.quick = [{id,date,edited,ex:[{id,name,grp,sets:[{r,w,rpe,ok}],note}]}]; state.delq remembers deletions for sync. */
+const QUICK_REST=90;
+const isQ=slot=>String(slot).startsWith("q:");
+const quickById=id=>(state.quick||[]).find(q=>q.id===id)||null;
+const curQuick=()=>state.quickOpen?quickById(state.quickOpen):null;
+const qItem=slot=>{ const q=curQuick(); return (q&&q.ex.find(e=>"q:"+e.id===slot))||null; };
+const touchQ=()=>{ const q=curQuick(); if(q) q.edited=Date.now(); };
+const blankSet=()=>({r:null,w:"",rpe:null,ok:false});
+const qDone=q=>q.ex.reduce((n,e)=>n+e.sets.filter(okSet).length,0);
+const qVolume=q=>q.ex.reduce((n,e)=>n+e.sets.filter(okSet).reduce((a,x)=>a+(parseFloat(x.w)||0)*x.r,0),0);
+const hasW=x=>!!(x&&x.w!==""&&x.w!=null&&!isNaN(parseFloat(x.w)));
+/* a keypad cell is either in the programme session on screen or in the open quick workout */
+function eSet(slot,i,make){
+  if(!isQ(slot)){ const {m,w,s}=state.pos; return setAt(m,w,s,slot,i,make); }
+  const it=qItem(slot); if(!it) return null;
+  if(make) for(let k=0;k<=i;k++) if(!it.sets[k]) it.sets[k]=blankSet();
+  return it.sets[i]||null;
+}
+function eInfo(slot){ if(!isQ(slot)){ const {m,s}=state.pos; return slotPlan(s,m,slot); } const it=qItem(slot); return {ex:it?it.name:"",prog:2.5}; }
+const qLast=it=>lastPerf(it.name,{skip:state.quickOpen});
+const lastSetAt=(last,i)=>last?(last.oks[i]||last.oks[last.oks.length-1]):null;
+/* the weight and reps offered for a quick set: the set above it, else what you did last time */
+function qSuggW(it,i){ for(let j=i-1;j>=0;j--) if(hasW(it.sets[j])) return fmtKg(parseFloat(it.sets[j].w)); const x=lastSetAt(qLast(it),i); return hasW(x)?fmtKg(parseFloat(x.w)):null; }
+function qSuggR(it,i){ for(let j=i-1;j>=0;j--) if(it.sets[j]&&it.sets[j].r>0) return it.sets[j].r; const x=lastSetAt(qLast(it),i); return x?x.r:null; }
+function completeQuick(slot,i){
+  const it=qItem(slot); if(!it) return false;
+  const st=eSet(slot,i,true);
+  if(!(st.r>0)){ const r=qSuggR(it,i); if(r) st.r=r; else { toast("Enter the reps for set "+(i+1)); openEntry(slot,i,"r"); return false; } }
+  let wv=parseFloat(st.w);
+  if(isNaN(wv)){ const v=qSuggW(it,i); if(v!=null) wv=parseFloat(v); }
+  if(isNaN(wv)){ toast("Enter the weight (0 for bodyweight)"); openEntry(slot,i,"w"); return false; }
+  st.w=fmtKg(wv); st.ok=true; touchQ(); save();
+  if(curQuick().date===todayISO()) startRest(QUICK_REST,it.name);
+  return true;
+}
+function openQuick(id){ state.quickOpen=id; state.tab="train"; entry=null; renderDock(); save(); render(); window.scrollTo(0,0); }
+function newQuick(){ const q={id:uid(),date:todayISO(),edited:Date.now(),ex:[]}; state.quick.push(q); openQuick(q.id); quickPicker(); }
+function dropQuick(id){ state.quick=state.quick.filter(q=>q.id!==id); if(!state.delq.includes(id)) state.delq.push(id); if(state.quickOpen===id) state.quickOpen=""; }
+function leaveQuick(){ state.quickOpen=""; entry=null; renderDock(); save(); render(); window.scrollTo(0,0); }
+/* only ticked sets are kept, so say so before dropping typed ones */
+function finishQuick(){
+  const q=curQuick(); if(!q) return leaveQuick();
+  const loose=q.ex.reduce((n,e)=>n+e.sets.filter(x=>x&&!okSet(x)&&x.r>0).length,0);
+  const go=()=>{
+    q.ex.forEach(e=>e.sets=e.sets.filter(okSet)); q.ex=q.ex.filter(e=>e.sets.length);
+    const kept=q.ex.length>0; if(kept) touchQ(); else dropQuick(q.id);
+    rest=null; paintRest(); leaveQuick(); toast(kept?"Quick workout saved":"Nothing ticked, so nothing was saved");
+  };
+  if(loose) confirmDlg(`${loose} set${loose===1?" has":"s have"} reps but ${loose===1?"isn't":"aren't"} ticked, so won't be saved. Finish anyway?`,"Finish",go); else go();
+}
+function quickBarHTML(){
+  const t=(state.quick||[]).filter(q=>q.date===todayISO()).pop();
+  return `<div class="qbar">${t?`<button class="btn primary" data-qopen="${t.id}">Continue quick workout</button><button class="btn" data-qnew>New</button>`:`<button class="btn" data-qnew>+ Quick workout</button>`}</div>`;
+}
+function quickHTML(q){
+  const act=(slot,i,f)=>(entry&&entry.slot===slot&&entry.i===i&&entry.field===f)?" act":"";
+  const cards=q.ex.map(it=>{
+    const slot="q:"+it.id, last=qLast(it), n=Math.max(1,it.sets.length);
+    let rows="";
+    for(let i=0;i<n;i++){
+      const x=it.sets[i]||blankSet(), ok=okSet(x), wEmpty=!hasW(x)&&(x.w===""||x.w==null), sw=(!ok&&wEmpty)?qSuggW(it,i):null, sr=x.r>0?null:qSuggR(it,i), cls=ok?"mid":"";
+      const prev=lastSetAt(last,i);
+      rows+=`<div class="srow ${cls}">
+        <span class="snum num">${i+1}</span>
+        <span class="sprev num">${prev?esc((parseFloat(prev.w)||0)+"×"+prev.r):"–"}</span>
+        <button class="fcell num${x.r>0?"":" ph"}${act(slot,i,"r")}" data-cell="${slot}|${i}|r" aria-label="Set ${i+1} reps">${x.r>0?x.r:(sr||"–")}</button>
+        <button class="fcell num${wEmpty?" ph":""}${act(slot,i,"w")}" data-cell="${slot}|${i}|w" aria-label="Set ${i+1} weight in kg">${esc(wEmpty?(sw!=null?sw:""):x.w)}</button>
+        <button class="fcell rpec num${x.rpe?" has":""}${act(slot,i,"rpe")}" data-cell="${slot}|${i}|rpe" ${x.rpe?`style="--c:${rpeVar(x.rpe)}"`:""} aria-label="Set ${i+1} RPE">${x.rpe?fmtKg(x.rpe):"RPE"}</button>
+        <button class="scheck ${cls}" data-check="${slot}|${i}" aria-pressed="${ok}" aria-label="Set ${i+1}: ${ok?"done, "+x.r+" reps":"mark as done"}">${CHECK_SVG}</button>
+      </div>`;
+    }
+    return `<section class="card exc">
+      <div class="exhead">
+        ${thumbBtn(it.name,it.grp)}
+        <div class="exinfo"><div class="exname">${esc(it.name)}</div>
+          <div class="rx num">${last?`Last: <b>${esc(last.text)}</b>${last.date?" · "+esc(shortDate(last.date).replace(/ \d{4}$/,"")):""}`:"No earlier sets logged"}</div></div>
+        <button class="swbtn" data-qdelex="${it.id}" aria-label="Remove ${esc(it.name)}">✕</button>
+      </div>
+      <div class="stable"><div class="shead"><span>Set</span><span>Previous</span><span>Reps</span><span>KG</span><span>RPE</span><span></span></div>${rows}</div>
+      <div class="exfoot"><button class="addset" data-qadd="${it.id}">+ Add set</button>${n>1?`<button class="addset rm" data-qrm="${it.id}">Remove set</button>`:""}</div>
+      <input class="rownote" data-qnote="${it.id}" value="${esc(it.note||"")}" placeholder="Notes for this exercise…">
+    </section>`;
+  }).join("");
+  return `<div class="qhead"><button class="btn" data-qdone>‹ Training</button><b class="disp">Quick workout</b></div>
+  <div class="card sumbar"><div class="sumc"><span class="k disp">Sets</span><b class="num">${qDone(q)}</b></div><div class="sumc"><span class="k disp">Volume</span><b class="num">${Math.round(qVolume(q)).toLocaleString()} kg</b></div>
+    <label class="qdate"><span class="k disp">Date</span><input type="date" data-qdate value="${esc(q.date)}" max="${todayISO()}"></label></div>
+  <div class="hint">Doesn't change your programme or its suggested weights. Tick each set to save it.</div>
+  <div class="exgrid">${cards}</div>
+  <button class="btn qaddex${q.ex.length?"":" primary"}" data-qpick>+ Add exercise</button>
+  <div class="qfoot"><button class="btn danger" data-qdelete>Delete</button><button class="btn primary" data-qdone>Done</button></div>`;
+}
+function recentExercises(max){
+  const seen=new Map(), note=(name,date)=>{ if(!name) return; const k=normName(name), o=seen.get(k); if(!o||date>o.date) seen.set(k,{name,date}); };
+  const scan=(plan,logs)=>{ for(const k in logs||{}){ const [m,,s]=k.split("-"), L=logs[k]; for(const id in L.rows||{}){ const r=L.rows[id], q=plan&&plan[s]&&plan[s][+m]&&plan[s][+m][id]; if((r.sets||[]).some(okSet)) note(r.ex||(q&&q.ex),L.date||""); } } };
+  scan(state.plan,state.logs); (state.blocks||[]).forEach(b=>scan(b.plan,b.logs));
+  (state.quick||[]).forEach(q=>q.ex.forEach(e=>{ if(e.sets.some(okSet)) note(e.name,q.date); }));
+  return [...seen.values()].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,max).map(o=>o.name);
+}
+function addQuickExercise(name){
+  const q=curQuick(); if(!q) return;
+  q.ex.push({id:uid(),name,grp:findGroup(name)||"",sets:[blankSet()],note:""}); touchQ(); save(); render();
+  const c=document.querySelectorAll("#view .exc"); if(c.length) c[c.length-1].scrollIntoView({block:"center"});
+}
+function quickPicker(){
+  const d=dlgOpen(`<p class="dmsg"><b>Add exercise</b></p><input class="dinput" id="qp-find" type="search" placeholder="Search your exercises" aria-label="Search exercises" autocomplete="off">
+    <div class="qplist" id="qp-list"></div><div class="drow" style="margin-top:10px"><button class="btn" id="dlg-no">Cancel</button></div>`);
+  const list=$("#qp-list"), item=e=>`<button class="qpitem" data-qp="${esc(e)}">${esc(e)}</button>`, head=t=>`<div class="qpgrp disp">${esc(t)}</div>`;
+  const all=[...new Set(Object.values(state.library).flat())];
+  const paint=()=>{
+    const text=$("#qp-find").value.trim(), words=text.toLowerCase().split(/\s+/).filter(Boolean);
+    let h="";
+    if(!words.length){
+      const rec=recentExercises(8); if(rec.length) h+=head("Recently used")+rec.map(item).join("");
+      h+=libByGroup().map(([g,l])=>head(g)+l.map(o=>item(o.e)).join("")).join("");
+    }else{
+      const hit=all.filter(e=>words.every(w=>(e+" "+findGroup(e)).toLowerCase().includes(w))).sort();
+      h+=hit.slice(0,60).map(item).join("");
+      if(!hit.some(e=>normName(e)===normName(text))&&normName(text).length>=3) h+=`<div class="qpnew"><div class="hint">Not in your library? Add “${esc(text)}”.</div><select id="qp-muscle" aria-label="Main muscle"><option value="">Main muscle…</option>${MUSCLES.map(m=>`<option>${esc(m)}</option>`).join("")}</select><button class="btn primary" id="qp-new">Add it</button></div>`;
+    }
+    list.innerHTML=h||'<div class="hint">No matches.</div>';
+    list.querySelectorAll("[data-qp]").forEach(b=>b.onclick=()=>{ d.close(); addQuickExercise(b.dataset.qp); });
+    const nb=$("#qp-new"); if(nb) nb.onclick=()=>{
+      const mu=$("#qp-muscle").value;
+      if(NO_DB.test(text)) return toast("Dumbbell variations aren't kept in your library");
+      if(!mu) return toast("Choose its main muscle");
+      (state.library[mu]=state.library[mu]||[]).push(text); state.library[mu].sort(); d.close(); addQuickExercise(text);
+    };
+  };
+  $("#qp-find").oninput=paint; $("#dlg-no").onclick=()=>d.close(); paint();
+}
+/* quick sets count towards the block week their date falls in: week 1 starts on the block's start date */
+const dayPlus=(iso,n)=>{ const d=new Date(iso+"T12:00:00"); d.setDate(d.getDate()+n); return isoOf(d); };
+function quickWeek(k){
+  const from=dayPlus(state.block.start,(k-1)*7), to=dayPlus(from,6), done={}; let sets=0;
+  for(const q of state.quick||[]) if(q.date>=from&&q.date<=to) for(const e of q.ex){ const n=e.sets.filter(okSet).length; if(!n) continue; const mu=findGroup(e.name)||e.grp||"Other"; done[mu]=(done[mu]||0)+n; sets+=n; }
+  return {from,to,done,sets};
+}
+function quickHistoryHTML(){
+  const l=(state.quick||[]).filter(q=>qDone(q)).sort((a,b)=>b.date.localeCompare(a.date)||b.edited-a.edited); if(!l.length) return "";
+  const one=q=>`<details class="hist"><summary><b>${esc(q.ex.filter(e=>e.sets.some(okSet)).map(e=>e.name).join(", "))}</b><span class="d">${esc(shortDate(q.date))}</span></summary>
+    <div class="histbody"><div class="num">${qDone(q)} set${qDone(q)===1?"":"s"} · ${Math.round(qVolume(q)).toLocaleString()} kg</div>
+    ${q.ex.map(e=>{ const oks=e.sets.filter(okSet); return oks.length?`<div class="hint"><b>${esc(e.name)}</b> <span class="num">${esc(oks.map(x=>(parseFloat(x.w)||0)+" kg × "+x.r+(x.rpe?" @"+x.rpe:"")).join(", "))}</span>${e.note?" · "+esc(e.note):""}</div>`:""; }).join("")}
+    <div class="formline"><button class="btn" data-qopen="${q.id}">Edit</button><button class="btn danger" data-qhdel="${q.id}">Delete</button></div></div></details>`;
+  return `<div class="sect disp">Quick workouts</div><div class="card">${l.slice(0,15).map(one).join("")}${l.length>15?`<details><summary class="hint">${l.length-15} older</summary>${l.slice(15).map(one).join("")}</details>`:""}</div>`;
+}
+function wireQuick(v){
+  const on=(sel,fn,ev)=>v.querySelectorAll(sel).forEach(el=>el.addEventListener(ev||"click",()=>fn(el)));
+  const item=id=>curQuick().ex.find(e=>e.id===id);
+  on("[data-qnew]",newQuick);
+  on("[data-qopen]",b=>openQuick(b.dataset.qopen));
+  on("[data-qhdel]",b=>confirmDlg("Delete this quick workout? This can't be undone.","Delete",()=>{ dropQuick(b.dataset.qhdel); save(); rerender(); }));
+  on("[data-qdone]",finishQuick);
+  on("[data-qpick]",quickPicker);
+  on("[data-qdelete]",()=>{ const q=curQuick(), go=()=>{ dropQuick(q.id); rest=null; paintRest(); leaveQuick(); }; if(q.ex.some(e=>e.sets.some(x=>x&&x.r>0))) confirmDlg("Delete this quick workout and its sets?","Delete",go); else go(); });
+  on("[data-qadd]",b=>{ item(b.dataset.qadd).sets.push(blankSet()); touchQ(); save(); rerender(); });
+  on("[data-qrm]",b=>{ item(b.dataset.qrm).sets.pop(); if(entry){ entry=null; renderDock(); } touchQ(); save(); rerender(); });
+  on("[data-qdelex]",b=>{ const q=curQuick(), it=item(b.dataset.qdelex), go=()=>{ q.ex=q.ex.filter(e=>e!==it); entry=null; renderDock(); touchQ(); save(); rerender(); }; if(it.sets.some(okSet)) confirmDlg(`Remove “${it.name}” and its sets from this workout?`,"Remove",go); else go(); });
+  on("[data-qnote]",el=>{ item(el.dataset.qnote).note=el.value; touchQ(); save(); },"change");
+  on("[data-qdate]",el=>{ if(!el.value) return; curQuick().date=el.value>todayISO()?todayISO():el.value; touchQ(); save(); rerender(); },"change");
+}
 function trainHTML(){
+  { const q=curQuick(); if(q) return quickHTML(q); }
   { const ts=trainSessions(); if(!ts.includes(state.pos.s)) state.pos.s=ts[0]; }
   const {m,w,s}=state.pos;
   const L=getLog(m,w,s,false);
@@ -3545,7 +3726,7 @@ function trainHTML(){
   const _b=state.block, _base=progById(_b.progId), _pn=_b.name||"My block";
   const progline=`<div class="progline"><span class="k disp">Programme</span><b>${esc(_pn)}</b>${_base&&_base.name!==_pn?`<span class="from">from ${esc(_base.name)}</span>`:""}</div>`;
   return `
-  ${progline}${Food.brief()}
+  ${progline}${Food.brief()}${quickBarHTML()}
   <div class="selbar">
     <div class="segrow"><span class="seglbl disp">Month</span><div class="seg" data-pick="m">${Array.from({length:MONTHS()},(_,i)=>i+1).map(x=>`<button aria-pressed="${x===m}" data-v="${x}">${x}</button>`).join("")}</div></div>
     <div class="segrow"><span class="seglbl disp">Week</span><div class="seg" data-pick="w">${Array.from({length:wksIn(m)||1},(_,i)=>i+1).map(x=>`<button aria-pressed="${x===w}" data-v="${x}">${x}</button>`).join("")}</div></div>
@@ -3562,7 +3743,7 @@ function rerender(){ const y=window.scrollY; render(); window.scrollTo(0,y); }
 /* ---- keypad sheet ---- */
 function openEntry(slot,i,f){ entry={slot,i,field:f,buf:"",fresh:true,help:false}; setEntryField(f); }
 function setEntryField(f){
-  const {m,w,s}=state.pos, x=setAt(m,w,s,entry.slot,entry.i,false)||{};
+  const x=eSet(entry.slot,entry.i,false)||{};
   const cur=f==="r"?x.r:(f==="w"?x.w:x.rpe);
   entry.field=f; entry.buf=(cur==null||cur===0)?"":String(cur); entry.fresh=true; entry.help=false;
   renderDock(); rerender(); ensureVisible();
@@ -3576,15 +3757,15 @@ function ensureVisible(){
 }
 function keyPress(k){
   if(!entry) return;
-  const {slot,i,field}=entry, {m,w,s}=state.pos, p=slotPlan(s,m,slot);
-  const st=setAt(m,w,s,slot,i,true);
+  const {slot,i,field}=entry, {m,w,s}=state.pos, q=isQ(slot), p=eInfo(slot);
+  const st=eSet(slot,i,true); if(!st) return;
   let b=entry.fresh?"":entry.buf, stepped=false;
   if(k==="bs"){ b=entry.buf.slice(0,-1); }
   else if(k==="."){ if(field==="r") return; if(!b.includes(".")) b=(b||"0")+"."; }
   else if(k==="up"||k==="down"){
     const dir=k==="up"?1:-1; stepped=true;
-    if(field==="w"){ const sg=suggestW(m,w,s,slot,i); const base=parseFloat(entry.buf)||parseFloat(st.w)||(sg?parseFloat(sg.v):0)||0; b=fmtKg(Math.max(0,base+dir*stepW(p))); }
-    else if(field==="r"){ const top=rangeAt(rxFor(s,m,w,slot),i)[1]; const base=parseInt(entry.buf)||(st.r>0?st.r:top); const v=Math.max(0,base+dir); b=v?String(v):""; }
+    if(field==="w"){ const sg=q?{v:qSuggW(qItem(slot),i)||""}:suggestW(m,w,s,slot,i); const base=parseFloat(entry.buf)||parseFloat(st.w)||(sg?parseFloat(sg.v):0)||0; b=fmtKg(Math.max(0,base+dir*stepW(p))); }
+    else if(field==="r"){ const top=q?(qSuggR(qItem(slot),i)||0):rangeAt(rxFor(s,m,w,slot),i)[1]; const base=parseInt(entry.buf)||(st.r>0?st.r:top); const v=Math.max(0,base+dir); b=v?String(v):""; }
     else { const base=parseFloat(entry.buf)||st.rpe||7; b=fmtKg(Math.min(10,Math.max(1,base+dir*0.5))); }
   }
   else {
@@ -3597,11 +3778,12 @@ function keyPress(k){
   if(field==="r"){ st.r=b===""?null:parseInt(b); if(!(st.r>0)){ st.r=null; st.ok=false; } }
   else if(field==="w"){ st.w=b; }
   else { const v=parseFloat(b); st.rpe=(v>=1&&v<=10)?v:null; }
+  if(q) touchQ();
   save(); renderDock(); rerender();
 }
 function pickRpe(v){
   if(!entry) return;
-  const {m,w,s}=state.pos, st=setAt(m,w,s,entry.slot,entry.i,true);
+  const st=eSet(entry.slot,entry.i,true); if(!st) return; if(isQ(entry.slot)) touchQ();
   st.rpe=(st.rpe===v)?null:v;
   if(entry.field==="rpe"){ entry.buf=st.rpe?String(st.rpe):""; entry.fresh=true; }
   save(); renderDock(); rerender();
@@ -3610,10 +3792,11 @@ function nextField(){
   if(!entry) return;
   const {m,w,s}=state.pos, order=["r","w","rpe"], k=order.indexOf(entry.field);
   if(k<2) return setEntryField(order[k+1]);
-  const n=rowCount(rxFor(s,m,w,entry.slot),rowLog(m,w,s,entry.slot,false));
+  const n=isQ(entry.slot)?((qItem(entry.slot)||{sets:[]}).sets.length):rowCount(rxFor(s,m,w,entry.slot),rowLog(m,w,s,entry.slot,false));
   if(entry.i+1<n) openEntry(entry.slot,entry.i+1,"r"); else closeEntry();
 }
 function completeSet(slot,i){
+  if(isQ(slot)) return completeQuick(slot,i);
   const {m,w,s}=state.pos, p=slotPlan(s,m,slot), top=rangeAt(rxFor(s,m,w,slot),i)[1];
   const st=setAt(m,w,s,slot,i,true);
   if(!(st.r>0)&&rxFor(s,m,w,slot).total){ toast("Enter the reps for set "+(i+1)); openEntry(slot,i,"r"); return false; }
@@ -3628,10 +3811,9 @@ function completeSet(slot,i){
   return true;
 }
 function toggleOk(slot,i){
-  const {m,w,s}=state.pos;
   if(entry){ entry=null; renderDock(); }
-  const st=setAt(m,w,s,slot,i,false);
-  if(okSet(st)){ st.ok=false; save(); rerender(); return; }
+  const st=eSet(slot,i,false);
+  if(okSet(st)){ st.ok=false; if(isQ(slot)) touchQ(); save(); rerender(); return; }
   if(completeSet(slot,i)) rerender();
 }
 function doneEntry(){
@@ -3671,8 +3853,8 @@ function physKeys(e){
 function renderDock(){
   const dock=$("#dock"), sheet=$("#sheet");
   if(!entry){ sheet.hidden=true; sheet.innerHTML=""; dock.classList.remove("sheet-open"); syncDock(); return; }
-  const {m,w,s}=state.pos, {slot,i,field}=entry, p=slotPlan(s,m,slot);
-  const x=setAt(m,w,s,slot,i,false)||{};
+  const {slot,i,field}=entry, p=eInfo(slot);
+  const x=eSet(slot,i,false)||{};
   const lbl={r:"Reps",w:"Weight (kg)",rpe:"RPE"}[field];
   const step=field==="w"?fmtKg(stepW(p)):(field==="r"?"1":".5");
   const key=k=>`<button data-k="${k}"${(k==="."&&field==="r")?" disabled":""}>${k}</button>`;
@@ -3906,9 +4088,9 @@ function planHTML(){
               const label=isWave(p)?"Wave range":(isReps(p)?"Total reps":(listed?"Reps per set":"Rep range"));
               const ctl=isWave(p)?waveSel(p,k):(isReps(p)?totalSel(p,k):(listed?`<div class="srs">${repIns}</div>`:rangeSel(p,k)));
               return `<div class="toprow">${fld(isReps(p)?"Set limit":"Sets",setsSel)}${fld("Method",methodSel)}${fld("Weight jump",progSel)}</div>
-            ${(()=>{ const sw=startOf(p.ex), last=lastPerf(p.ex);
-              const startIn=`<span class="kgbox"><input class="num" type="text" inputmode="decimal" data-startw="${k}" value="${sw==null?"":fmtKg(sw)}" placeholder="${last&&last.top!=null?fmtKg(last.top):"–"}" aria-label="Starting weight in kg"${p.ex?"":" disabled"}><span>kg</span></span>`;
-              const lastTxt=last?`<div class="slotmeta"><span>Last: <b class="num">${esc(last.text)}</b>${last.date?" · "+esc(shortDate(last.date).replace(/ \d{4}$/,"")):""}</span>${last.top!=null&&last.top!==sw?`<button class="uselast" data-uselast="${k}">Start at ${fmtKg(last.top)} kg</button>`:""}</div>`:"";
+            ${(()=>{ const sw=startOf(p.ex), last=lastPerf(p.ex), prog=lastPerf(p.ex,{noQuick:true});
+              const startIn=`<span class="kgbox"><input class="num" type="text" inputmode="decimal" data-startw="${k}" value="${sw==null?"":fmtKg(sw)}" placeholder="${prog&&prog.top!=null?fmtKg(prog.top):"–"}" aria-label="Starting weight in kg"${p.ex?"":" disabled"}><span>kg</span></span>`;
+              const lastTxt=last?`<div class="slotmeta"><span>Last: <b class="num">${esc(last.text)}</b>${last.date?" · "+esc(shortDate(last.date).replace(/ \d{4}$/,"")):""}${last.quick?" · quick":""}</span>${prog&&prog.top!=null&&prog.top!==sw?`<button class="uselast" data-uselast="${k}">Start at ${fmtKg(prog.top)} kg</button>`:""}</div>`:"";
               return `<div class="reprow${listed?" listed":""}"><div class="fld"><span class="fl">${label}</span>${ctl}</div>${fld("Start weight",startIn)}</div>${lastTxt}`; })()}
             <div class="fld wide slotnotes">${waveIssue(p)?`<div class="wavewarn" role="alert">${esc(waveIssue(p))}</div>`:""}<div class="styletip" ${isWave(p)?`data-wavetip="${k}"`:""}>${isWave(p)?waveTip(s,mm,sl.id):esc(isReps(p)?repsTip(p):method.tip)}</div></div>`;
             })()}
@@ -4009,7 +4191,7 @@ function progHTML0(){
 }
 function muscleSectionHTML(){
   const cur=(state.pos.m-1)*4+state.pos.w, pw=Math.min(state.pw||cur,BW()), m=Math.ceil(pw/4), w=((pw-1)%4)+1;
-  const wm=[]; for(let k=1;k<=BW();k++) wm.push(weekMuscles(Math.ceil(k/4),((k-1)%4)+1));
+  const wm=[]; for(let k=1;k<=BW();k++) { const x=weekMuscles(Math.ceil(k/4),((k-1)%4)+1), q=quickWeek(k); for(const g in q.done) x.done[g]=(x.done[g]||0)+q.done[g]; wm.push(x); }
   const {planned,done}=wm[pw-1];
   const WT=wm.map(x=>lmTotals(x.done));
   const gkeys=[...LMKEYS,"Other"].filter(k=>wm.some(x=>lmTotals(x.planned)[k]||lmTotals(x.done)[k]));
@@ -4019,7 +4201,7 @@ function muscleSectionHTML(){
   <div class="card">
     <div class="wkchips" role="group" aria-label="Choose week">${Array.from({length:BW()},(_,i)=>`<button data-pw="${i+1}" aria-pressed="${i+1===pw}">W${i+1}</button>`).join("")}</div>
     <div style="margin-top:14px">${muscleBars(planned,done,true)}</div>
-    <div class="hint">Week ${pw} (Month ${m}, week ${w}): completed sets out of planned.</div>
+    <div class="hint">Week ${pw} (Month ${m}, week ${w}): completed sets out of planned.${(()=>{ const q=quickWeek(pw); return q.sets?` Includes ${q.sets} quick-workout set${q.sets===1?"":"s"} dated ${esc(shortDate(q.from).replace(/ \d{4}$/,""))} to ${esc(shortDate(q.to).replace(/ \d{4}$/,""))}.`:""; })()}</div>
   </div>
   ${heat?`<div class="sect disp">Sets per muscle, every week</div><div class="card">${heat}</div>`:""}`;
 }
@@ -4058,6 +4240,8 @@ function workoutDays(){
   };
   scan(state.plan,state.logs);
   for(const b of state.blocks) scan(b.plan,b.logs);
+  for(const q of state.quick||[]) for(const e of q.ex){ const c=e.sets.filter(okSet).length; if(!c||!q.date) continue;
+    const d=days[q.date]||(days[q.date]={date:q.date,sets:0,mu:{}}), g=findGroup(e.name)||e.grp; d.sets+=c; if(g) d.mu[g]=(d.mu[g]||0)+c; }
   return days;
 }
 function calHTML(){
@@ -4118,7 +4302,7 @@ function mapHTML(){
       :`<div class="hint" style="margin-top:10px">No finished sets in this range. Try a longer one.</div>`}
   </div>`;
 }
-function progHTML(){ return calHTML()+Food.progHTML()+progHTML0()+muscleSectionHTML()+historyHTML(); }
+function progHTML(){ return calHTML()+Food.progHTML()+progHTML0()+muscleSectionHTML()+quickHistoryHTML()+historyHTML(); }
 function libraryHTML(){
   const cur=state.libSub||"exercises";
   const tabs='<div class="mtabs" role="tablist" aria-label="Library sections">'+LIB_SUBS.map(x=>'<button data-libsub="'+x[0]+'" aria-pressed="'+(cur===x[0])+'">'+x[1]+'</button>').join("")+'</div>';
@@ -4427,6 +4611,7 @@ function wire(){
     const k=seg.dataset.pick; state.pos[k]= k==="s"? b.dataset.v : +b.dataset.v; clampPos();
     entry=null; renderDock(); save(); render();
   }));
+  wireQuick(v);
   if(state.tab==="train"){
     const {m,w,s}=state.pos;
     v.querySelectorAll("[data-jump]").forEach(b=>b.addEventListener("click",()=>{
@@ -4499,7 +4684,7 @@ function wire(){
       if(val>0) state.block.sw[normName(ex)]=val; else delete state.block.sw[normName(ex)];
       save(); rerender(); };
     v.querySelectorAll("[data-startw]").forEach(inp=>inp.addEventListener("change",()=>setStart(inp.dataset.startw,parseFloat(String(inp.value).replace(",",".")))));
-    v.querySelectorAll("[data-uselast]").forEach(b=>b.addEventListener("click",()=>{ const k=b.dataset.uselast, [ss,mm,sid]=k.split("|"), l=lastPerf(state.plan[ss][+mm][sid].ex); if(l) setStart(k,l.top); }));
+    v.querySelectorAll("[data-uselast]").forEach(b=>b.addEventListener("click",()=>{ const k=b.dataset.uselast, [ss,mm,sid]=k.split("|"), l=lastPerf(state.plan[ss][+mm][sid].ex,{noQuick:true}); if(l) setStart(k,l.top); }));
     v.querySelectorAll("[data-prog]").forEach(sel=>sel.addEventListener("change",()=>{ const [s,mth,slot]=sel.dataset.prog.split("|"); state.plan[s][mth][slot].prog=parseFloat(sel.value)||0; spread(s,mth,slot,state.plan[s][mth][slot].ex); save(); rerender(); }));
     v.querySelectorAll("[data-ssets]").forEach(sel=>sel.addEventListener("change",()=>{ const [s,mth,slot]=sel.dataset.ssets.split("|"); const p=state.plan[s][mth][slot]; const n0=parseInt(p.sets)||3, base=p.base||setReps(p,n0)[anchorIdx(p.style||"Straight sets",n0)]; delete p.setsBase; p.sets=sel.value===""?"":parseInt(sel.value); const n=parseInt(p.sets)||3; p.sr=(p.style&&p.style!=="Straight sets")?styleReps(p.style,base,n):setReps(p,n); p.reps=p.sr[0]; spread(s,mth,slot,p.ex); save(); render(); }));
     v.querySelectorAll("[data-srep]").forEach(inp=>inp.addEventListener("change",()=>{ const [s,mth,slot,i]=inp.dataset.srep.split("|"); const p=state.plan[s][mth][slot]; const n=parseInt(p.sets)||3; p.sr=setReps(p,n); const val=inp.value.trim().replace(/\s+/g,""); if(/\d/.test(val)){ p.sr[+i]=val; if(+i===anchorIdx(p.style||"Straight sets",n)) p.base=val; } else inp.value=p.sr[+i]; p.reps=p.sr[0]; p.tier=tierFromReps(p.base||p.reps); spread(s,mth,slot,p.ex); save(); }));
