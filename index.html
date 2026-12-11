@@ -577,7 +577,8 @@ dialog::backdrop{background:rgba(10,10,14,.5)}
 .secpick{display:flex; flex-wrap:wrap; gap:6px; margin-top:4px}
 .secpick button{padding:6px 11px; border-radius:99px; border:1px solid var(--line); background:var(--card2); font-size:13.5px; font-weight:600; color:var(--muted)}
 .secpick button[aria-pressed="true"]{background:var(--accent-fill); border-color:var(--accent-fill); color:#090D0E}
-.fd-seg[aria-label="Plan sections"] button{flex:1 1 auto; white-space:nowrap; padding-left:4px; padding-right:4px}
+.fd-seg[aria-label="Plan sections"] button{flex:1 1 auto; white-space:nowrap; padding-left:3px; padding-right:3px; font-size:13px}
+@media(max-width:359px){.fd-seg[aria-label="Plan sections"] button{white-space:normal; font-size:12px; line-height:1.2}}
 /* muscle figures */
 :root{--body-m:color-mix(in srgb,var(--muted) 30%,var(--card)); --body-skin:var(--card); --body-line:color-mix(in srgb,var(--muted) 55%,var(--card)); --m-main:var(--accent); --m-second:color-mix(in srgb,var(--accent) 42%,var(--body-m))}
 svg.body{display:block; width:100%; height:100%}
@@ -3310,7 +3311,6 @@ function promptDlg(msg,value,okLabel,cb){
 
 /* ================= tabs ================= */
 document.querySelectorAll("nav [data-tab]").forEach(b=>b.addEventListener("click",()=>{ state.tab=b.dataset.tab; entry=null; renderDock(); save(); render(); }));
-const LIB_SUBS=[["exercises","Exercises"],["methods","Methods"]];
 function render(){
   document.querySelectorAll("nav [data-tab]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.tab===(state.tab==="data"?"":state.tab))));
   $("#who").textContent = state.name ? state.name : "personal log";
@@ -3772,7 +3772,7 @@ function trainHTML(){
   const body = cards
     ? `${sum}<div class="exgrid">${cards}</div>
       <div class="datefoot"><span>Trained</span><input type="date" data-date value="${esc(L&&L.date||"")}"></div>`
-    : `<div class="card emptycard">Nothing planned yet for <b>Session ${s}</b>.<br>Pick its exercises once under Plan, Block and they'll appear here every week.<br><button class="btn primary" data-goplan="${s}">Open Plan</button></div>`;
+    : `<div class="card emptycard">Nothing planned yet for <b>Session ${s}</b>.<br>Pick its exercises once under Plan, Blocks and they'll appear here every week.<br><button class="btn primary" data-goplan="${s}">Open Plan</button></div>`;
   const _b=state.block, _base=progById(_b.progId), _pn=_b.name||"My block";
   const progline=`<div class="progline"><span class="k disp">Programme</span><b>${esc(_pn)}</b>${_base&&_base.name!==_pn?`<span class="from">from ${esc(_base.name)}</span>`:""}</div>`;
   return `
@@ -3976,8 +3976,8 @@ function presetsHTML(){
 }
 
 /* ================= PLAN ================= */
-const planView=()=>["programmes","library"].includes(state.planView)?state.planView:"sessions";
-function planNav(){ return `<div class="fd-seg" role="tablist" aria-label="Plan sections" style="margin-top:10px">${[["sessions","Block"],["programmes","Programme Builder"],["library","Library"]].map(([k,l])=>`<button data-pview="${k}" aria-pressed="${planView()===k}">${l}</button>`).join("")}</div>`; }
+const planView=()=>["programmes","library","methods"].includes(state.planView)?state.planView:"sessions";
+function planNav(){ return `<div class="fd-seg" role="tablist" aria-label="Plan sections" style="margin-top:10px">${[["sessions","Blocks"],["programmes","Programmes"],["library","Exercise Library"],["methods","Methods"]].map(([k,l])=>`<button data-pview="${k}" aria-pressed="${planView()===k}">${l}</button>`).join("")}</div>`; }
 /* open the session editor, from the top of the page */
 /* the editor lists only days in use (plus ones just added); day letters never shift, because logged sets are stored against them */
 function usedDays(){ return SESSIONS.filter(s=>(state.addedDays||[]).includes(s)||[1,2,3].some(m=>SLOTS.some(sl=>slotShown(slotPlan(s,m,sl.id))))); }
@@ -4105,7 +4105,8 @@ function planHTML(){
   const vs=state.volSel||(state.volSel={m:1,w:1}); vs.m=Math.min(vs.m,MONTHS()); vs.w=Math.min(vs.w,wksIn(vs.m)||1);
   const view=planView();
   if(view==="programmes") return planNav()+programmesHTML();
-  if(view==="library") return planNav()+libraryHTML();
+  if(view==="library") return planNav()+`<div style="margin-top:12px">${libHTML()}</div>`;
+  if(view==="methods") return planNav()+`<div style="margin-top:12px">${methodsHTML()}</div>`;
   let out=planNav()+currentBlockHTML()+Food.blockPlanHTML(state.block.start,BW())+`<div class="sect disp">Sessions</div>`;
   const days=editDays();
   for(const s of days){
@@ -4368,11 +4369,6 @@ function mapHTML(){
   </div>`;
 }
 function progHTML(){ return calHTML()+Food.progHTML()+progHTML0()+muscleSectionHTML()+quickHistoryHTML()+historyHTML(); }
-function libraryHTML(){
-  const cur=state.libSub||"exercises";
-  const tabs='<div class="mtabs" role="tablist" aria-label="Library sections">'+LIB_SUBS.map(x=>'<button data-libsub="'+x[0]+'" aria-pressed="'+(cur===x[0])+'">'+x[1]+'</button>').join("")+'</div>';
-  return tabs+(cur==="methods"?methodsHTML:libHTML)();
-}
 function libHTML(){
   const open=state.libOpen||{};
   const det=(key,title,count,body)=>`<details class="lacc" data-lk="${esc(key)}"${open[key]?" open":""}><summary><span>${title}</span><span class="count num">${count}</span></summary><div class="lbody">${body}</div></details>`;
@@ -4415,8 +4411,7 @@ function exEditDlg(ex,grp){
 }
 function methodsHTML(){
   const guideRows=Object.values(TYPES).filter(t=>t.guide).map(t=>`<tr><td>${t.name}</td><td>${t.guide}</td><td>${t.start}</td></tr>`).join("");
-  return `<div class="sect disp" style="margin-top:6px">Methods</div>
-  <div class="card">${METHODS.map(x=>`<div class="ref"><b>${esc(x.id)}</b><p>${esc(x.desc)}</p></div>`).join("")}</div>
+  return `<div class="card">${METHODS.map(x=>`<div class="ref"><b>${esc(x.id)}</b><p>${esc(x.desc)}</p></div>`).join("")}</div>
   <div class="sect disp">Effort</div>
   <div class="card ref"><p>Compound lifts: <b style="display:inline">RPE 9</b> (1 rep left).</p><p>Isolations: <b style="display:inline">RPE 10</b> (none left).</p></div>
   <div class="sect disp">Rep guide for muscle growth</div>
@@ -4670,7 +4665,6 @@ function wireExtra(v){
 function wire(){
   const v=$("#view");
   wireExtra(v);
-  v.querySelectorAll("[data-libsub]").forEach(b=>b.addEventListener("click",()=>{ state.libSub=b.dataset.libsub; save(); render(); }));
   v.querySelectorAll("[data-back]").forEach(b=>b.addEventListener("click",()=>{ state.tab="prog"; save(); render(); window.scrollTo(0,0); }));
   // segmented pickers
   v.querySelectorAll("[data-pick]").forEach(seg=>seg.addEventListener("click",e=>{
