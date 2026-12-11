@@ -567,6 +567,16 @@ dialog::backdrop{background:rgba(10,10,14,.5)}
 .qpgrp{font-size:12px; color:var(--muted); margin:10px 0 2px}
 .qpitem{display:block; width:100%; text-align:left; padding:11px 2px; border-top:1px solid var(--line); font-size:15px}
 .qpnew{margin-top:10px; padding-top:10px; border-top:1px solid var(--line); display:flex; flex-wrap:wrap; gap:8px} .qpnew .hint{flex:1 0 100%; margin:0} .qpnew select{flex:1; min-width:0; font-size:16px}
+/* primary and secondary muscles */
+.mus{display:block; margin-top:4px; font-size:12.5px; line-height:1.45; font-weight:500; color:var(--ink); text-align:left}
+.mus>span{display:block}
+.mus i{display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:6px}
+.mus b{font-weight:600; color:var(--muted); margin-right:3px}
+.planslot .mus{margin:-2px 0 10px}
+.exdl-key small{color:var(--muted); font-size:12px; margin-left:4px}
+.secpick{display:flex; flex-wrap:wrap; gap:6px; margin-top:4px}
+.secpick button{padding:6px 11px; border-radius:99px; border:1px solid var(--line); background:var(--card2); font-size:13.5px; font-weight:600; color:var(--muted)}
+.secpick button[aria-pressed="true"]{background:var(--accent-fill); border-color:var(--accent-fill); color:#090D0E}
 /* muscle figures */
 :root{--body-m:color-mix(in srgb,var(--muted) 30%,var(--card)); --body-skin:var(--card); --body-line:color-mix(in srgb,var(--muted) 55%,var(--card)); --m-main:var(--accent); --m-second:color-mix(in srgb,var(--accent) 42%,var(--body-m))}
 svg.body{display:block; width:100%; height:100%}
@@ -2771,7 +2781,7 @@ const MLOWER=["Quads","Hams","Glutes","Calves"];
   document.body.insertAdjacentHTML("beforeend",`<svg id="bodysprite" width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true"><defs>${view("front")}${view("back")}</defs></svg>`);
 })();
 /* supporting muscles, worked out from the exercise name and its main muscle */
-function secondaryOf(ex,main){
+function autoSecondary(ex,main){
   const n=String(ex||"").toLowerCase(), has=r=>r.test(n);
   if(!n) return [];
   switch(main){
@@ -2780,17 +2790,33 @@ function secondaryOf(ex,main){
     case "Traps": return has(/shrug/)?["Forearms"]:has(/upright/)?["Side Delt","Biceps"]:["Rear Delt"];
     case "Front Delt": return has(/raise/)?[]:["Triceps","Side Delt"];
     case "Side Delt": return [];
-    case "Rear Delt": return ["Traps"];
+    case "Rear Delt": return has(/\brow\b/)?["Traps","Biceps"]:["Traps"];
     case "Biceps": return ["Forearms"];
     case "Triceps": return has(/dip|close.?grip|bench/)?["Chest","Front Delt"]:[];
-    case "Forearms": return [];
+    case "Forearms": return has(/curl/)&&!has(/wrist/)?["Biceps"]:[];
     case "Quads": return has(/extension/)?[]:has(/sled/)?["Glutes","Calves"]:has(/lunge|split/)?["Glutes","Hams"]:["Glutes"];
-    case "Hams": return has(/curl|nordic/)?["Calves"]:has(/romanian|rdl|stiff|morning|hinge/)?["Glutes","Erectors"]:has(/deadlift/)?["Glutes","Erectors","Quads","Traps"]:["Glutes"];
+    case "Hams": return has(/glute.*curl/)?["Glutes","Calves"]:has(/curl|nordic/)?["Calves"]:has(/romanian|rdl|stiff|morning|hinge/)?["Glutes","Erectors"]:has(/deadlift/)?["Glutes","Erectors","Quads","Traps"]:["Glutes"];
     case "Glutes": return has(/abduction/)?[]:has(/sumo/)?["Hams","Quads","Erectors"]:has(/thrust|bridge/)?["Hams"]:["Hams","Erectors"];
     case "Abs": return [];
     case "Erectors": return ["Glutes","Hams"];
     default: return [];
   }
+}
+function secondaryOf(ex,main){
+  const own=ex?exMeta(ex).sec:null;
+  return Array.isArray(own)?own.filter(m=>m!==main&&MUSCLES.includes(m)):autoSecondary(ex,main);
+}
+/* add n sets of an exercise to a per-muscle tally: 1 for its primary muscle, half for each secondary.
+   With grouped, a combined row (Delts) is credited only once per set, at the higher value. */
+function addSets(o,ex,main,n,grouped){
+  main=main||"Other"; o[main]=(o[main]||0)+n;
+  const seen=new Set([lmGroup(main)]);
+  for(const s of secondaryOf(ex,main)){ if(grouped){ const g=lmGroup(s); if(seen.has(g)) continue; seen.add(g); } o[s]=(o[s]||0)+n/2; }
+}
+function musLine(ex,grp){
+  const main=exMain(ex,grp); if(!ex||!main) return "";
+  const sec=secondaryOf(ex,main);
+  return `<span class="mus"><span><i class="k-main"></i><b>Primary</b> ${esc(main)}</span>${sec.length?`<span><i class="k-second"></i><b>Secondary</b> ${esc(sec.join(", "))}</span>`:""}</span>`;
 }
 function muscleVars(main,second){
   let s="";
@@ -2814,9 +2840,11 @@ function exDlg(ex,grp,back){
   const main=exMain(ex,grp), sec=secondaryOf(ex,main), st=muscleVars(main,sec);
   const d=dlgOpen(`<div class="exdl-name">${esc(ex||"Any "+main.toLowerCase()+" exercise")}</div>
     <div class="mapwrap"><figure>${bodySVG("front",st,"","Front view")}<figcaption>Front</figcaption></figure><figure>${bodySVG("back",st,"","Back view")}<figcaption>Back</figcaption></figure></div>
-    <div class="exdl-key"><span><i class="k-main"></i><b>Main</b> ${esc(main||"Not set")}</span>${sec.length?`<span><i class="k-second"></i><b>Also</b> ${esc(sec.join(", "))}</span>`:""}</div>
+    <div class="exdl-key"><span><i class="k-main"></i><b>Primary</b> ${esc(main||"Not set")}<small>1 set</small></span>${sec.length?`<span><i class="k-second"></i><b>Secondary</b> ${esc(sec.join(", "))}<small>½ set${sec.length>1?" each":""}</small></span>`:""}</div>
+    ${ex&&!back&&findGroup(ex)?'<button class="btn" id="ex-musedit" style="width:100%; margin-top:12px">Edit muscles</button>':""}
     <div class="drow" style="margin-top:14px">${back?'<button class="btn" id="dlg-back">‹ Back</button>':""}<button class="btn primary" id="dlg-no">Close</button></div>`);
   $("#dlg-no").onclick=()=>d.close(); if(back) $("#dlg-back").onclick=back;
+  const ed=$("#ex-musedit"); if(ed) ed.onclick=()=>{ d.close(); exEditDlg(ex,findGroup(ex)); };
 }
 /* picture overview of a whole plan: one column per session, week 1 */
 function overviewHTML(plan,names){
@@ -3159,9 +3187,10 @@ function weekMuscles(m,w){
   const planned={}, done={};
   for(const s of SESSIONS) for(const sl of SLOTS){
     const p=slotPlan(s,m,sl.id); if(!p.ex&&!MUSCLES.includes(p.grp)) continue;
-    const mu=muscleOf(p)||"Other", rl=rowLog(m,w,s,sl.id,false);
-    planned[mu]=(planned[mu]||0)+rxFor(s,m,w,sl.id).sets+((rl&&rl.extra)||0);
-    if(rl&&rl.sets) for(const x of rl.sets) if(okSet(x)) done[mu]=(done[mu]||0)+1;
+    const rl=rowLog(m,w,s,sl.id,false);
+    addSets(planned,p.ex,exMain(p.ex,p.grp),rxFor(s,m,w,sl.id).sets+((rl&&rl.extra)||0),true);
+    const n=rl&&rl.sets?rl.sets.filter(okSet).length:0;
+    if(n){ const ex=rl.ex||p.ex; addSets(done,ex,exMain(ex,p.grp),n,true); }
   }
   return {planned,done};
 }
@@ -3173,7 +3202,7 @@ function blockStats(plan,logs){
       const p=plan[s]&&plan[s][m]&&plan[s][m][sl.id]; if(!p||!p.ex) continue; any=true;
       const rl=L&&L.rows&&L.rows[sl.id];
       need+=setsNeed(rxFor(s,m,w,sl.id,plan),rl);
-      if(rl&&Array.isArray(rl.sets)) for(const x of rl.sets) if(okSet(x)){ done++; st.sets++; st.volume+=(parseFloat(x.w)||0)*x.r; const mu=muscleOf(p)||"Other"; st.muscles[mu]=(st.muscles[mu]||0)+1; }
+      if(rl&&Array.isArray(rl.sets)) for(const x of rl.sets) if(okSet(x)){ done++; st.sets++; st.volume+=(parseFloat(x.w)||0)*x.r; const ex=rl.ex||p.ex; addSets(st.muscles,ex,exMain(ex,p.grp),1,false); }
     }
     if(any){ st.planned++; if(need&&done>=need) st.sessions++; }
     if(L&&L.date){ if(!st.first||L.date<st.first) st.first=L.date; if(L.date>st.last) st.last=L.date; }
@@ -3577,7 +3606,7 @@ function quickHTML(q){
     return `<section class="card exc">
       <div class="exhead">
         ${thumbBtn(it.name,it.grp)}
-        <div class="exinfo"><div class="exname">${esc(it.name)}</div>
+        <div class="exinfo"><div class="exname">${esc(it.name)}</div>${musLine(it.name,it.grp)}
           <div class="rx num">${last?`Last: <b>${esc(last.text)}</b>${last.date?" · "+esc(shortDate(last.date).replace(/ \d{4}$/,"")):""}`:"No earlier sets logged"}</div></div>
         <button class="swbtn" data-qdelex="${it.id}" aria-label="Remove ${esc(it.name)}">✕</button>
       </div>
@@ -3609,7 +3638,7 @@ function addQuickExercise(name){
 function quickPicker(){
   const d=dlgOpen(`<p class="dmsg"><b>Add exercise</b></p><input class="dinput" id="qp-find" type="search" placeholder="Search your exercises" aria-label="Search exercises" autocomplete="off">
     <div class="qplist" id="qp-list"></div><div class="drow" style="margin-top:10px"><button class="btn" id="dlg-no">Cancel</button></div>`);
-  const list=$("#qp-list"), item=e=>`<button class="qpitem" data-qp="${esc(e)}">${esc(e)}</button>`, head=t=>`<div class="qpgrp disp">${esc(t)}</div>`;
+  const list=$("#qp-list"), item=e=>`<button class="qpitem" data-qp="${esc(e)}">${esc(e)}${musLine(e,"")}</button>`, head=t=>`<div class="qpgrp disp">${esc(t)}</div>`;
   const all=[...new Set(Object.values(state.library).flat())];
   const paint=()=>{
     const text=$("#qp-find").value.trim(), words=text.toLowerCase().split(/\s+/).filter(Boolean);
@@ -3637,7 +3666,7 @@ function quickPicker(){
 const dayPlus=(iso,n)=>{ const d=new Date(iso+"T12:00:00"); d.setDate(d.getDate()+n); return isoOf(d); };
 function quickWeek(k){
   const from=dayPlus(state.block.start,(k-1)*7), to=dayPlus(from,6), done={}; let sets=0;
-  for(const q of state.quick||[]) if(q.date>=from&&q.date<=to) for(const e of q.ex){ const n=e.sets.filter(okSet).length; if(!n) continue; const mu=findGroup(e.name)||e.grp||"Other"; done[mu]=(done[mu]||0)+n; sets+=n; }
+  for(const q of state.quick||[]) if(q.date>=from&&q.date<=to) for(const e of q.ex){ const n=e.sets.filter(okSet).length; if(!n) continue; addSets(done,e.name,exMain(e.name,e.grp),n,true); sets+=n; }
   return {from,to,done,sets};
 }
 function quickHistoryHTML(){
@@ -3707,6 +3736,7 @@ function trainHTML(){
         <div class="exinfo">
           ${p.grp?`<div class="tier grp disp"><span class="plate"></span>${esc(groupOf(p.ex,p.grp))}</div>`:""}
           <div class="exname">${esc(p.ex)}</div>
+          ${musLine(p.ex,p.grp)}
           <div class="rx num">${rx.total?rx.total+" total reps · aim for "+rx.sets+" sets or fewer":rx.sets+" × "+esc(rx.reps)+" reps"}${rx.showRpe?" · RPE <b>"+rx.rpe+"</b>":""}${rx.pct?" · % of 1RM":""}</div>
         </div>
         <button class="swbtn" data-switch="${sl.id}" aria-label="Switch exercise for ${esc(p.ex)}">⇄ Switch</button><label class="restchip">${TIMER_SVG}<select data-rest="${sl.id}" aria-label="Rest timer for ${esc(p.ex)}">${REST_OPTS.map(([v,l])=>`<option value="${v}" ${v===restOf(p)?"selected":""}>${l}</option>`).join("")}</select></label>
@@ -3996,7 +4026,7 @@ function muscleBars(planned,done,showDone){
     return `<li class="vrow ${cls}"><div class="vhead"><span class="vname">${esc(k)}</span><span class="vstat">${stat&&showDone?"Plan: "+stat.toLowerCase():stat}</span><b class="vnum num">${showDone?dn+`<small>/${pl}</small>`:pl}</b></div>
       <div class="vtrack" aria-hidden="true">${L?`<u style="left:${pct(L[0])};width:${pct(L[2]-L[0])}"></u>`:""}${showDone?`<i class="vghost" style="width:${pct(pl)}"></i><i style="width:${pct(dn)}"></i>`:`<i style="width:${pct(pl)}"></i>`}</div>
       <div class="vfoot"><span>${L?"Target "+L[0]+"–"+L[2]+" sets":"No target"}</span>${split?`<span>${split}</span>`:""}</div></li>`; }).join("");
-  return `<ul class="vlist">${rows}</ul><div class="vkey"><span></span>Target zone${showDone?" · solid = done, faded = planned":""}</div>`;
+  return `<ul class="vlist">${rows}</ul><div class="vkey"><span></span>Target zone${showDone?" · solid = done, faded = planned":""}</div><div class="hint">A set counts 1 for the primary muscle and ½ for each secondary muscle.</div>`;
 }
 /* percentage plan: one row per week of the chosen month; identical consecutive sets share a box */
 function pwTableHTML(sess,m,slot,k){
@@ -4100,6 +4130,7 @@ function planHTML(){
         rows+=`<div class="planslot">
           <div class="slothead tier grp"><span class="exno disp"><span class="plate"></span>Exercise ${i+1}</span><button class="slotrm" data-slotrm="${k}" aria-label="Remove exercise ${i+1}">✕</button></div>
           <div class="exrow">${grpSel}${exSel}</div>
+          ${musLine(p.ex,p.grp)}
           <div class="fields">
             ${isPw?pwTableHTML(s,mm,sl.id,k)
             :(()=>{
@@ -4224,6 +4255,18 @@ function muscleSectionHTML(){
   </div>
   ${heat?`<div class="sect disp">Sets per muscle, every week</div><div class="card">${heat}</div>`:""}`;
 }
+function blockMuscles(plan,logs){
+  const o={};
+  for(const k in logs||{}){
+    const L=logs[k]; if(!L||!L.rows) continue;
+    const [m,,s]=k.split("-");
+    for(const sl of SLOTS){
+      const rl=L.rows[sl.id], p=plan[s]&&plan[s][m]&&plan[s][m][sl.id]; if(!p||!rl||!Array.isArray(rl.sets)) continue;
+      const n=rl.sets.filter(okSet).length, ex=rl.ex||p.ex; if(n) addSets(o,ex,exMain(ex,p.grp),n,false);
+    }
+  }
+  return o;
+}
 function historyHTML(){
   const b=state.block, cur=blockStats(state.plan,state.logs), base=progById(b.progId);
   const mus=st=>Object.entries(st.muscles).sort((x,y)=>y[1]-x[1]).map(([k,v])=>`<span class="chip">${esc(k)} <b class="num">${v}</b></span>`).join(" ");
@@ -4231,7 +4274,7 @@ function historyHTML(){
   const active=`<details class="hist" open><summary><b>${esc(b.name)}</b><span class="chip part">active</span><span class="d">${esc(shortDate(b.start))} →</span></summary>
     <div class="histbody"><div class="num">${stats(cur)}</div>${base?`<div class="hint">Based on “${esc(base.name)}”</div>`:""}<div class="chips">${mus(cur)||'<span class="hint">No sets logged yet.</span>'}</div></div></details>`;
   const past=state.blocks.slice().reverse().map(bl=>`<details class="hist"><summary><b>${esc(bl.name)}</b><span class="d">${esc(shortDate(bl.start))} → ${esc(shortDate(bl.end))}</span></summary>
-    <div class="histbody"><div class="num">${stats(bl.summary)}</div><div class="chips">${mus(bl.summary)}</div>
+    <div class="histbody"><div class="num">${stats(bl.summary)}</div><div class="chips">${mus(bl.plan&&bl.logs?{muscles:blockMuscles(bl.plan,bl.logs)}:bl.summary)}</div>
     <div class="formline"><button class="btn" data-blksave="${bl.id}">Save its plan as programme</button><button class="btn danger" data-blkdel="${bl.id}">Delete</button></div></div></details>`).join("");
   return `<div class="sect disp">Programme history</div><div class="card">${active}${past||'<div class="hint" style="margin-top:8px">No finished blocks.</div>'}</div>`;
 }
@@ -4249,8 +4292,8 @@ function workoutDays(){
         const rl=L.rows[sl.id]; if(!rl||!Array.isArray(rl.sets)) continue;
         const c=rl.sets.filter(okSet).length; if(!c) continue;
         const p=plan&&plan[s]&&plan[s][m]&&plan[s][m][sl.id]; if(!p) continue;
-        const g=rl.ex?(findGroup(rl.ex)||muscleOf(p)):muscleOf(p);
-        n+=c; if(g) mu[g]=(mu[g]||0)+c;
+        const ex=rl.ex||p.ex;
+        n+=c; addSets(mu,ex,exMain(ex,p.grp),c,false);
       }
       if(!n) continue;
       const d=days[L.date]||(days[L.date]={date:L.date,sets:0,mu:{}});
@@ -4260,7 +4303,7 @@ function workoutDays(){
   scan(state.plan,state.logs);
   for(const b of state.blocks) scan(b.plan,b.logs);
   for(const q of state.quick||[]) for(const e of q.ex){ const c=e.sets.filter(okSet).length; if(!c||!q.date) continue;
-    const d=days[q.date]||(days[q.date]={date:q.date,sets:0,mu:{}}), g=findGroup(e.name)||e.grp; d.sets+=c; if(g) d.mu[g]=(d.mu[g]||0)+c; }
+    const d=days[q.date]||(days[q.date]={date:q.date,sets:0,mu:{}}); d.sets+=c; addSets(d.mu,e.name,exMain(e.name,e.grp),c,false); }
   return days;
 }
 function calHTML(){
@@ -4317,6 +4360,7 @@ function mapHTML(){
     <div class="wkchips mapchips" role="group" aria-label="Time range">${MAP_RANGES.map(r=>`<button data-mr="${r[0]}" aria-pressed="${r[0]===def[0]}">${r[1]}</button>`).join("")}</div>
     <div class="mapwrap">${mapSVG(sets,"front","Front")}${mapSVG(sets,"back","Back")}</div>
     <div class="legend"><span><span class="sw"></span>0</span><span><span class="sw ml1"></span>&lt;5</span><span><span class="sw ml2"></span>5–9</span><span><span class="sw ml3"></span>10–14</span><span><span class="sw ml4"></span>15+ sets/week</span></div>
+    <div class="hint">Secondary muscles count as half a set.</div>
     ${any?`<div class="mlist">${rows.map(([g,v])=>`<div class="mrow"><span>${esc(g)}</span><span class="mbar"><i style="width:${Math.round(v/mx*100)}%"></i></span><b class="num">${fmtKg(v)}</b></div>`).join("")}</div>`
       :`<div class="hint" style="margin-top:10px">No finished sets in this range. Try a longer one.</div>`}
   </div>`;
@@ -4332,7 +4376,7 @@ function libHTML(){
   const det=(key,title,count,body)=>`<details class="lacc" data-lk="${esc(key)}"${open[key]?" open":""}><summary><span>${title}</span><span class="count num">${count}</span></summary><div class="lbody">${body}</div></details>`;
   const groups=libByGroup(), total=groups.reduce((a,x)=>a+x[1].length,0);
   const ex=groups.map(([g,list])=>det("g:"+g,esc(g),list.length,
-    list.map(({e,m,i})=>`<div class="lex"><button class="exname-btn" data-exinfo="${esc(e)}" data-grp="${esc(m)}">${esc(e)}<small>${esc((PATTERNS.includes(g)?m+" · ":"")+exSummary(e,m))}</small></button><button class="ledit" data-ledit="${esc(m)}|${i}" aria-label="Edit group, type and rep range for ${esc(e)}">Edit</button><button data-lrm="${esc(m)}|${i}" aria-label="Remove ${esc(e)}">✕</button></div>`).join(""))).join("");
+    list.map(({e,m,i})=>`<div class="lex"><button class="exname-btn" data-exinfo="${esc(e)}" data-grp="${esc(m)}">${esc(e)}${musLine(e,m)}<small>${esc(exSummary(e,m))}</small></button><button class="ledit" data-ledit="${esc(m)}|${i}" aria-label="Edit muscles, group, type and rep range for ${esc(e)}">Edit</button><button data-lrm="${esc(m)}|${i}" aria-label="Remove ${esc(e)}">✕</button></div>`).join(""))).join("");
   return `${ex}
   <div class="card"><div class="disp" style="font-size:15px">Add an exercise</div>
     <input id="ladd-name" class="dinput" placeholder="Exercise name" style="margin-top:10px">
@@ -4341,10 +4385,11 @@ function libHTML(){
     <div class="hint">Its group is worked out from the name and muscle. Use Edit to change it.</div></div>`;
 }
 /* change an exercise's type or the range filled in when it is picked */
-function exSummary(ex,grp){ const t=typeOf(ex,grp), r=rangeOf(ex,grp), m=exMeta(ex); return TYPES[t].name+(r?" · "+r+" reps":"")+(m.type||m.range||m.group?" · edited":""); }
+function exSummary(ex,grp){ const t=typeOf(ex,grp), r=rangeOf(ex,grp), m=exMeta(ex); return TYPES[t].name+(r?" · "+r+" reps":"")+(m.type||m.range||m.group||m.sec?" · edited":""); }
 function exEditDlg(ex,grp){
-  const auto=autoType(ex,grp), key=normName(ex), picked=exMeta(ex).group||"";
+  const auto=autoType(ex,grp), key=normName(ex), picked=exMeta(ex).group||"", main=findGroup(ex)||grp, sec=secondaryOf(ex,main);
   const d=dlgOpen(`<p class="dmsg"><b>${esc(ex)}</b></p>
+    <div class="fld" style="margin-bottom:12px"><span class="fl">Secondary muscles · ½ set each</span><div class="secpick" id="ex-sec">${MUSCLES.filter(m=>m!==main).map(m=>`<button type="button" data-sec="${esc(m)}" aria-pressed="${sec.includes(m)}">${esc(m)}</button>`).join("")}</div><div class="hint">Primary: ${esc(main)} (1 set)</div></div>
     <label class="fld" style="margin-bottom:10px"><span class="fl">Group</span><select id="ex-group"><option value="">Automatic</option>${groupOptions(picked,null)}</select></label>
     <label class="fld"><span class="fl">Type</span><select id="ex-type">${Object.keys(TYPES).map(t=>`<option value="${t}"${t===typeOf(ex,grp)?" selected":""}>${esc(TYPES[t].name)}</option>`).join("")}</select></label>
     <label class="fld" style="margin-top:10px"><span class="fl">Your rep range</span><select id="ex-range"></select></label>
@@ -4358,11 +4403,13 @@ function exEditDlg(ex,grp){
     $("#ex-note").textContent=(t!==auto?"Suggested type: "+TYPES[auto].name+". ":"")+(T.guide?"Guide: "+T.guide+" reps. ":"No rep guide. ")+"Used the next time you pick this exercise; your current plan keeps its reps.";
   };
   fill(rangeOf(ex,grp));
+  const secBtns=[...$("#ex-sec").querySelectorAll("button")];
+  secBtns.forEach(b=>b.onclick=()=>b.setAttribute("aria-pressed",b.getAttribute("aria-pressed")!=="true"));
   type.onchange=()=>fill("");
   $("#dlg-no").onclick=()=>d.close();
-  const done=(meta,msg)=>{ if(meta.type||meta.range||meta.group) state.exMeta[key]=meta; else delete state.exMeta[key]; d.close(); save(); render(); toast(msg); };
-  $("#ex-reset").onclick=()=>done({},"Back to the suggested group, type and range");
-  $("#dlg-yes").onclick=()=>{ const meta={}; if($("#ex-group").value) meta.group=$("#ex-group").value; if(type.value!==auto) meta.type=type.value; if(range.value&&range.value!==TYPES[type.value].start) meta.range=range.value; done(meta,"Saved"); };
+  const done=(meta,msg)=>{ if(meta.type||meta.range||meta.group||meta.sec) state.exMeta[key]=meta; else delete state.exMeta[key]; d.close(); save(); render(); toast(msg); };
+  $("#ex-reset").onclick=()=>done({},"Back to the suggested settings");
+  $("#dlg-yes").onclick=()=>{ const meta={}; if($("#ex-group").value) meta.group=$("#ex-group").value; if(type.value!==auto) meta.type=type.value; if(range.value&&range.value!==TYPES[type.value].start) meta.range=range.value; const picks=secBtns.filter(b=>b.getAttribute("aria-pressed")==="true").map(b=>b.dataset.sec); if(picks.slice().sort().join()!==autoSecondary(ex,main).slice().sort().join()) meta.sec=picks; done(meta,"Saved"); };
 }
 function methodsHTML(){
   const guideRows=Object.values(TYPES).filter(t=>t.guide).map(t=>`<tr><td>${t.name}</td><td>${t.guide}</td><td>${t.start}</td></tr>`).join("");
