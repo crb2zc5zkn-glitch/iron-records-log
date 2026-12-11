@@ -211,14 +211,7 @@ body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-in
 .mtabs{display:flex; gap:6px; margin:10px 0}
 .mtabs button{font-size:13px; font-weight:600; color:var(--muted); padding:5px 12px; border:1px solid var(--line); border-radius:99px; background:var(--card2)}
 .mtabs button[aria-pressed="true"]{background:var(--ink); color:var(--bg); border-color:var(--ink)}
-.planslot{padding:10px 0 12px; border-top:1px solid var(--line)}
-.slothead{display:flex; align-items:center; margin-bottom:4px}
-.slothead .exno{display:inline-flex; align-items:center; gap:5px; font-size:13px}
-.slothead .slotrm{margin-left:auto; width:34px; height:28px; border-radius:8px; font-size:15px; color:var(--muted)}
 .tier.grp{color:var(--accent)} .tier.grp .plate{border-color:var(--accent)}
-.exrow{display:grid; grid-template-columns:96px minmax(0,1fr); gap:6px; margin-bottom:8px}
-.exrow .chipsel.grp{padding:6px 7px; justify-content:space-between}
-.exrow .chipsel.grp>span{white-space:normal; font-size:12.5px; font-weight:700; line-height:1.2; color:var(--muted)}
 .chipsel{position:relative; display:flex; align-items:center; gap:6px; min-width:0; background:var(--card2); border:1px solid var(--line); border-radius:8px}
 .chipsel::after{content:""; flex:none; width:6px; height:6px; margin:0 2px 3px 0; border-right:2px solid var(--muted); border-bottom:2px solid var(--muted); transform:rotate(45deg)}
 .chipsel>span{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
@@ -227,14 +220,6 @@ body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-in
 .chipsel.exbig{min-height:52px; padding:7px 10px; justify-content:space-between}
 .chipsel.exbig>span{white-space:normal; font-size:18px; font-weight:700; line-height:1.2; color:var(--ink)}
 .chipsel.exbig.empty>span{color:var(--muted); font-weight:600}
-@media(min-width:700px){.exrow{grid-template-columns:170px minmax(0,1fr); gap:10px} .exrow .chipsel.grp{padding:6px 12px} .exrow .chipsel.grp>span{font-size:14px}}
-.planslot .fields{gap:8px}
-.planslot .fl{margin-bottom:2px; font-size:10.5px}
-.planslot .fields select{min-height:40px; padding-top:5px; padding-bottom:5px}
-.planslot .fields .rrange select{width:72px; min-height:40px}
-.planslot .slotnotes:empty{display:none}
-.planslot .slotnotes .guide,.planslot .slotnotes .styletip{margin-top:0}
-.planslot .slotnotes .styletip{margin-top:3px}
 .chipsel.exbig>span small{display:block; margin-top:2px; font-size:12.5px; font-weight:600; color:var(--accent)}
 .wavetiles{list-style:none; padding:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px}
 .wavetiles li{display:flex; flex-direction:column; align-items:center; gap:2px; padding:7px 2px; border-radius:10px; background:var(--card); border:1px solid var(--line); border-top:4px solid var(--accent-fill); text-align:center; line-height:1.2}
@@ -242,22 +227,13 @@ body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-in
 .wavetiles .wh{font-size:10px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--muted)}
 .wavetiles b{font-size:19px; font-weight:800; color:var(--ink); white-space:nowrap}
 .wavetiles .wf{font-size:11.5px; font-weight:600; color:var(--muted)}
-.planslot .toprow{grid-column:1/-1; display:grid; grid-template-columns:70px minmax(0,1fr) 92px; gap:6px}
 .chipsel.pick{height:40px; padding:0 7px; justify-content:space-between; font-size:14px; font-weight:600}
-@media(min-width:700px){.planslot .toprow{grid-template-columns:110px minmax(0,1fr) 150px; gap:10px} .chipsel.pick{padding:0 12px; font-size:15px}}
+@media(min-width:700px){.chipsel.pick{padding:0 12px; font-size:15px}}
 /* editor text sizes */
-.exrow .chipsel.grp>span{font-size:12.5px}
-@media(max-width:479px){.exrow .chipsel.grp{padding-left:6px; padding-right:5px; gap:3px}}
 .chipsel.exbig>span{font-size:16px} .chipsel.exbig>span small{font-size:12.5px}
 .chipsel.pick{font-size:14px}
 @media(max-width:379px){.chipsel.pick{padding:0 6px; gap:3px; font-size:13px}}
-.planslot .fields .rrange{font-size:13px} .planslot .fields .rrange select,.planslot .fields .rp input{font-size:16px; font-weight:600}
 .wavetiles b{font-size:16px} .wavetiles .wh{font-size:10.5px} .wavetiles .wf{font-size:12.5px}
-.reprow{grid-column:1/-1; display:grid; grid-template-columns:minmax(0,1fr) 108px; gap:8px; align-items:end}
-.reprow.listed{grid-template-columns:minmax(0,1fr)} .reprow.listed>.fld:last-child{max-width:140px}
-.reprow .rrange{gap:6px; min-height:40px}
-.planslot .fields .reprow .rrange select{width:68px}
-@media(max-width:379px){.planslot .fields .reprow .rrange{gap:4px} .planslot .fields .reprow .rrange select{width:60px}}
 .kgbox{display:flex; align-items:center; height:40px; padding-right:9px; background:var(--card2); border:1px solid var(--line); border-radius:8px}
 .planslot .fields .kgbox input{flex:1; width:0; min-width:0; height:100%; padding:0 4px 0 9px; border:0; background:transparent; font-size:16px; font-weight:600}
 .kgbox span{font-size:13px; color:var(--muted)}
@@ -572,13 +548,45 @@ dialog::backdrop{background:rgba(10,10,14,.5)}
 .mus>span{display:block}
 .mus i{display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:6px}
 .mus b{font-weight:600; color:var(--muted); margin-right:3px}
-.planslot .mus{margin:-2px 0 10px}
 .exdl-key small{color:var(--muted); font-size:12px; margin-left:4px}
 .secpick{display:flex; flex-wrap:wrap; gap:6px; margin-top:4px}
 .secpick button{padding:6px 11px; border-radius:99px; border:1px solid var(--line); background:var(--card2); font-size:13.5px; font-weight:600; color:var(--muted)}
 .secpick button[aria-pressed="true"]{background:var(--accent-fill); border-color:var(--accent-fill); color:#090D0E}
 .fd-seg[aria-label="Plan sections"] button{flex:1 1 auto; white-space:nowrap; padding-left:3px; padding-right:3px; font-size:13px}
 @media(max-width:359px){.fd-seg[aria-label="Plan sections"] button{white-space:normal; font-size:12px; line-height:1.2}}
+/* plan editor: one card per exercise */
+.planslot{margin:10px 0; padding:12px; background:var(--card); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow)}
+.slothead{display:flex; align-items:center; gap:8px}
+.slotno{flex:none; display:grid; place-items:center; width:24px; height:24px; border-radius:50%; background:var(--accent-fill); color:#090D0E; font-size:13px; font-weight:800}
+.slothead .chipsel.grp{height:28px; padding:0 10px; gap:6px; border-radius:99px}
+.slothead .chipsel.grp>span{font-size:12.5px; font-weight:700; color:var(--muted)}
+.slothead .slotrm{margin-left:auto; width:34px; height:28px; border-radius:8px; font-size:15px; color:var(--muted)}
+.planslot .chipsel.exbig{justify-content:space-between; min-height:40px; margin-top:6px; padding:2px 4px 2px 0; background:transparent; border:0}
+.planslot .chipsel.exbig>span{font-size:18px}
+.planslot .chipsel.exbig.empty{margin-bottom:10px; padding:8px 12px; background:var(--card2); border:1px dashed var(--line)}
+.planslot .mus{display:flex; flex-wrap:wrap; gap:2px 16px; margin:4px 0 0}
+.planslot .fields{gap:10px; margin-top:12px; padding-top:12px; border-top:1px solid var(--line)}
+.planslot .fields>*{grid-column:1/-1}
+.planslot .fl{display:block; margin-bottom:4px; font-size:10.5px; white-space:nowrap}
+.pgrid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 8px; align-items:start}
+.pgrid .f-method{grid-column:1/-1}
+.pgrid.listed .f-reps{grid-column:1/-1; order:1}
+@media(min-width:700px){
+.pgrid{grid-template-columns:minmax(0,2fr) minmax(0,.9fr) minmax(0,1.6fr) minmax(0,1.15fr) minmax(0,1.15fr)}
+.pgrid.listed{grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr))}
+.pgrid .f-method{grid-column:auto}
+}
+.planslot .chipsel.pick,.planslot .kgbox,.planslot .pgrid .rrange{height:42px; min-height:42px}
+.planslot .pgrid .rrange{gap:4px; padding:0 9px; background:var(--card2); border:1px solid var(--line); border-radius:8px; font-size:13px; white-space:nowrap}
+.planslot .pgrid .rrange select{-webkit-appearance:none; appearance:none; flex:1 1 0; width:0; min-width:0; min-height:0; height:100%; padding:0 10px 0 0; border:0; border-radius:4px; font-size:16px; font-weight:600; text-align:center; text-align-last:center; background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='6'%3E%3Cpath d='M1 1l3 3 3-3' fill='none' stroke='%237d898c' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right center}
+.planslot .rp input{font-size:16px; font-weight:600}
+.planslot .slotnotes:empty{display:none}
+.planslot .slotnotes .guide,.planslot .slotnotes .styletip{margin-top:0}
+.planslot .slotnotes .wavewarn{margin:0 0 8px}
+.planslot .wavetiles{gap:0; margin:0; background:var(--card2); border-radius:10px}
+.planslot .wavetiles li{gap:1px; padding:7px 2px; background:transparent; border:0; border-radius:0}
+.planslot .wavetiles li+li{border-left:1px solid var(--line)}
+.planslot .wavetiles .wf{font-size:12px}
 /* muscle figures */
 :root{--body-m:color-mix(in srgb,var(--muted) 30%,var(--card)); --body-skin:var(--card); --body-line:color-mix(in srgb,var(--muted) 55%,var(--card)); --m-main:var(--accent); --m-second:color-mix(in srgb,var(--accent) 42%,var(--body-m))}
 svg.body{display:block; width:100%; height:100%}
@@ -4051,11 +4059,11 @@ function pwTableHTML(sess,m,slot,k){
 function waveSel(p,k){
   const cur=slotRange(p), mixed=!cur, [lo,hi]=mixed?[0,0]:repRange(cur), top=Math.max(30,hi);
   const sel=(attr,from,to,val,label)=>`<select ${attr}="${k}" aria-label="${label}">${mixed?`<option value="" selected disabled>–</option>`:""}${Array.from({length:to-from+1},(_,i)=>i+from).map(n=>`<option${n===val?" selected":""}>${n}</option>`).join("")}</select>`;
-  return `<div class="rrange">${sel("data-wlo",1,top-2,lo,"Wave range, lowest reps")}<span>to</span>${sel("data-whi",3,top,hi,"Wave range, highest reps")}<span>reps</span></div>`;
+  return `<div class="rrange">${sel("data-wlo",1,top-2,lo,"Wave range, lowest reps")}<span>to</span>${sel("data-whi",3,top,hi,"Wave range, highest reps")}</div>`;
 }
 function totalSel(p,k){
   const cur=totalGoal(p), vals=[...new Set(Array.from({length:40},(_,i)=>(i+1)*5).concat(cur))].sort((a,b)=>a-b);
-  return `<div class="rrange"><select data-ptotal="${k}" aria-label="Total reps target">${vals.map(n=>`<option${n===cur?" selected":""}>${n}</option>`).join("")}</select><span>reps in total</span></div>`;
+  return `<div class="rrange"><select data-ptotal="${k}" aria-label="Total reps target">${vals.map(n=>`<option${n===cur?" selected":""}>${n}</option>`).join("")}</select><span>in total</span></div>`;
 }
 function repsTip(p){ return "Do "+totalGoal(p)+" reps in "+fullSets(p)+" sets or fewer to earn the weight jump (less assistance on an assisted machine). If it takes more sets, finish the target and keep the load."; }
 /* double progression: one rep range for every set */
@@ -4063,7 +4071,7 @@ function rangeSel(p,k){
   const cur=slotRange(p), mixed=!cur, [lo,hi]=mixed?[0,0]:repRange(cur), top=Math.max(30,hi);
   const sel=(attr,val,label)=>`<select ${attr}="${k}" aria-label="${label}">${mixed?`<option value="" selected disabled>–</option>`:""}${Array.from({length:top},(_,i)=>i+1).map(n=>`<option${n===val?" selected":""}>${n}</option>`).join("")}</select>`;
   const now=mixed?setReps(p,parseInt(p.sets)||3).join(" / "):"";
-  return `<div class="rrange">${sel("data-rlo",lo,"Lowest reps")}<span>to</span>${sel("data-rhi",hi,"Highest reps")}<span>reps</span></div>${mixed?`<div class="styletip">Your sets differ now (${esc(now)}). Choosing a range here applies it to every set.</div>`:""}`;
+  return `<div class="rrange">${sel("data-rlo",lo,"Lowest reps")}<span>to</span>${sel("data-rhi",hi,"Highest reps")}</div>${mixed?`<div class="styletip">Your sets differ now (${esc(now)}). Choosing a range here applies it to every set.</div>`:""}`;
 }
 function waveTip(s,m,slot){
   const p=state.plan[s][m][slot], inc=parseFloat(p.prog)||0, sw=startOf(p.ex);
@@ -4131,8 +4139,8 @@ function planHTML(){
         const progSel=box((jumps.find(x=>x[0]===+(p.prog||0))||jumps[0])[1],`<select data-prog="${k}" aria-label="Weight jump">${jumps.map(([v,l])=>`<option value="${v}" ${+(p.prog||0)===v?"selected":""}>${l}</option>`).join("")}</select>`);
         const isPw=!!(p.pw&&p.pw.length);
         rows+=`<div class="planslot">
-          <div class="slothead tier grp"><span class="exno disp"><span class="plate"></span>Exercise ${i+1}</span><button class="slotrm" data-slotrm="${k}" aria-label="Remove exercise ${i+1}">✕</button></div>
-          <div class="exrow">${grpSel}${exSel}</div>
+          <div class="slothead"><span class="slotno num">${i+1}</span>${grpSel}<button class="slotrm" data-slotrm="${k}" aria-label="Remove exercise ${i+1}">✕</button></div>
+          ${exSel}
           ${musLine(p.ex,p.grp)}
           <div class="fields">
             ${isPw?pwTableHTML(s,mm,sl.id,k)
@@ -4140,11 +4148,10 @@ function planHTML(){
               const listed=!isWave(p)&&!isReps(p)&&method.id!=="Double progression";
               const label=isWave(p)?"Wave range":(isReps(p)?"Total reps":(listed?"Reps per set":"Rep range"));
               const ctl=isWave(p)?waveSel(p,k):(isReps(p)?totalSel(p,k):(listed?`<div class="srs">${repIns}</div>`:rangeSel(p,k)));
-              return `<div class="toprow">${fld(isReps(p)?"Set limit":"Sets",setsSel)}${fld("Method",methodSel)}${fld("Weight jump",progSel)}</div>
-            ${(()=>{ const sw=startOf(p.ex), last=lastPerf(p.ex), prog=lastPerf(p.ex,{noQuick:true});
+              return `${(()=>{ const sw=startOf(p.ex), last=lastPerf(p.ex), prog=lastPerf(p.ex,{noQuick:true});
               const startIn=`<span class="kgbox"><input class="num" type="text" inputmode="decimal" data-startw="${k}" value="${sw==null?"":fmtKg(sw)}" placeholder="${prog&&prog.top!=null?fmtKg(prog.top):"–"}" aria-label="Starting weight in kg"${p.ex?"":" disabled"}><span>kg</span></span>`;
               const lastTxt=last?`<div class="slotmeta"><span>Last: <b class="num">${esc(last.text)}</b>${last.date?" · "+esc(shortDate(last.date).replace(/ \d{4}$/,"")):""}${last.quick?" · quick":""}</span>${prog&&prog.top!=null&&prog.top!==sw?`<button class="uselast" data-uselast="${k}">Start at ${fmtKg(prog.top)} kg</button>`:""}</div>`:"";
-              return `<div class="reprow${listed?" listed":""}"><div class="fld"><span class="fl">${label}</span>${ctl}</div>${fld("Start weight",startIn)}</div>${lastTxt}`; })()}
+              return `<div class="pgrid${listed?" listed":""}">${fld("Method",methodSel,"f-method")}${fld(isReps(p)?"Set limit":"Sets",setsSel,"f-sets")}<div class="fld f-reps"><span class="fl">${label}</span>${ctl}</div>${fld("Weight jump",progSel,"f-jump")}${fld("Start weight",startIn,"f-start")}</div>${lastTxt}`; })()}
             <div class="fld wide slotnotes">${waveIssue(p)?`<div class="wavewarn" role="alert">${esc(waveIssue(p))}</div>`:""}<div class="styletip" ${isWave(p)?`data-wavetip="${k}"`:""}>${isWave(p)?waveTip(s,mm,sl.id):esc(isReps(p)?repsTip(p):method.tip)}</div></div>`;
             })()}
           </div>
