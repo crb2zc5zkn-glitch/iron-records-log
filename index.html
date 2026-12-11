@@ -577,6 +577,7 @@ dialog::backdrop{background:rgba(10,10,14,.5)}
 .secpick{display:flex; flex-wrap:wrap; gap:6px; margin-top:4px}
 .secpick button{padding:6px 11px; border-radius:99px; border:1px solid var(--line); background:var(--card2); font-size:13.5px; font-weight:600; color:var(--muted)}
 .secpick button[aria-pressed="true"]{background:var(--accent-fill); border-color:var(--accent-fill); color:#090D0E}
+.fd-seg[aria-label="Plan sections"] button{flex:1 1 auto; white-space:nowrap; padding-left:4px; padding-right:4px}
 /* muscle figures */
 :root{--body-m:color-mix(in srgb,var(--muted) 30%,var(--card)); --body-skin:var(--card); --body-line:color-mix(in srgb,var(--muted) 55%,var(--card)); --m-main:var(--accent); --m-second:color-mix(in srgb,var(--accent) 42%,var(--body-m))}
 svg.body{display:block; width:100%; height:100%}
@@ -3975,8 +3976,8 @@ function presetsHTML(){
 }
 
 /* ================= PLAN ================= */
-const planView=()=>state.planView==="programmes"?"programmes":"sessions";
-function planNav(){ return `<div class="fd-seg" role="tablist" aria-label="Plan sections" style="margin-top:10px">${[["sessions","Block"],["programmes","Programme Builder"]].map(([k,l])=>`<button data-pview="${k}" aria-pressed="${planView()===k}">${l}</button>`).join("")}</div>`; }
+const planView=()=>["programmes","library"].includes(state.planView)?state.planView:"sessions";
+function planNav(){ return `<div class="fd-seg" role="tablist" aria-label="Plan sections" style="margin-top:10px">${[["sessions","Block"],["programmes","Programme Builder"],["library","Library"]].map(([k,l])=>`<button data-pview="${k}" aria-pressed="${planView()===k}">${l}</button>`).join("")}</div>`; }
 /* open the session editor, from the top of the page */
 /* the editor lists only days in use (plus ones just added); day letters never shift, because logged sets are stored against them */
 function usedDays(){ return SESSIONS.filter(s=>(state.addedDays||[]).includes(s)||[1,2,3].some(m=>SLOTS.some(sl=>slotShown(slotPlan(s,m,sl.id))))); }
@@ -4104,6 +4105,7 @@ function planHTML(){
   const vs=state.volSel||(state.volSel={m:1,w:1}); vs.m=Math.min(vs.m,MONTHS()); vs.w=Math.min(vs.w,wksIn(vs.m)||1);
   const view=planView();
   if(view==="programmes") return planNav()+programmesHTML();
+  if(view==="library") return planNav()+libraryHTML();
   let out=planNav()+currentBlockHTML()+Food.blockPlanHTML(state.block.start,BW())+`<div class="sect disp">Sessions</div>`;
   const days=editDays();
   for(const s of days){
@@ -4499,7 +4501,6 @@ function dataHTML(){
     <div class="sect disp" style="margin-top:14px">About you</div>
     ${Food.aboutHTML()}
   </div>
-  <details class="lacc" data-lk="lib"${(state.libOpen||{}).lib?" open":""}><summary><span>Exercise library &amp; methods</span><span class="count num">${libByGroup().reduce((a,x)=>a+x[1].length,0)}</span></summary><div class="lbody">${libraryHTML()}</div></details>
   ${syncCardHTML()}
   <div class="sect disp">Backup &amp; manual transfer</div>
   <div class="card">
